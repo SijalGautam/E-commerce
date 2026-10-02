@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import testImage from "./assets/test.jpg"; 
-import testHero from "./assets/Hero.png"; 
+import testHero from "./assets/Sijal Pashupati.jpg"; 
 
 const items = [
   {
@@ -110,14 +110,30 @@ function Carousel() {
 
       </div>
 
+<div className="flex items-center h-fit w-fit flex-col absolute gap-4
+          right-[112px]
+          top-[110px]">
+
+
 
       {/* ITEM / IMAGE */}
-      <div
-        className={`
-          absolute
-          right-[70px]
-          top-[60px]
+      <div className={`
+          
           cursor-grab
+          select-none
+          overflow-hidden
+          w-fit
+          h-fit 
+        `}>
+<div
+        className={` 
+            border-4
+            w-[600px]
+            h-[400px]
+            rounded-3xl
+            overflow-clip
+          cursor-grab
+          items-center
           select-none
           ${dragging ? "cursor-grabbing" : ""}
         `}
@@ -138,20 +154,24 @@ function Carousel() {
           draggable="false"
           alt="Not found"
           className="
-            w-[420px]
+          w-full
+          h-full
+          rounded-2xl
+            object-cover
             pointer-events-none
             select-none
           "
         />
 
       </div>
+      </div>
+      
 
 
       {/* PAGINATION */}
       <div className="
-        absolute
-        bottom-[35px]
-        right-[150px]
+        
+        
         flex
         items-center
         gap-4
@@ -200,6 +220,8 @@ function Carousel() {
         >
           ›
         </button>
+
+      </div>
 
       </div>
 
