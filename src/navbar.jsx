@@ -17,7 +17,7 @@ function App() {
      ">
 
     <div className="
-      flex gap-[68px] ">
+      flex gap-[68px] items-center">
         <div>
         Logo
       </div>
