@@ -1,40 +1,45 @@
 import { useRef, useState } from "react";
-import testImage from "./assets/test.jpg"; 
-import testHero from "./assets/Sijal Pashupati.jpg"; 
+import testImage from "./assets/test.jpg";
+import testHero from "./assets/Sijal Pashupati.jpg";
 
 const items = [
   {
     title: "LAPTOPS FOR THE FUTURE",
-    description: "The new 18 inch bezel-less display offering a 4K display with smart screen feature.",
-    image: testImage, // Changed to forward slash and public path
+    description:
+      "The new 18 inch bezel-less display offering a 4K display with smart screen feature.",
+    image: testImage,
   },
   {
     title: "POWER WITHOUT LIMITS",
-    description: "Experience next-generation performance with powerful hardware built for your everyday needs.",
+    description:
+      "Experience next-generation performance with powerful hardware built for your everyday needs.",
     image: testHero,
   },
   {
     title: "DESIGNED FOR CREATORS",
-    description: "A beautiful high-resolution display with the performance you need to create anywhere.",
+    description:
+      "A beautiful high-resolution display with the performance you need to create anywhere.",
     image: testImage,
   },
   {
     title: "WORK. PLAY. ANYWHERE.",
-    description: "Lightweight, powerful and designed to keep up with your work and entertainment.",
+    description:
+      "Lightweight, powerful and designed to keep up with your work and entertainment.",
     image: testHero,
   },
 ];
 
 function Carousel() {
   const [current, setCurrent] = useState(0);
-  const [dragging, setDragging] = useState(false);
   const [dragX, setDragX] = useState(0);
+  const [dragging, setDragging] = useState(false);
 
   const startX = useRef(0);
 
   function handlePointerDown(e) {
-    startX.current = e.clientX;
     setDragging(true);
+
+    startX.current = e.clientX;
 
     e.currentTarget.setPointerCapture(e.pointerId);
   }
@@ -52,16 +57,14 @@ function Carousel() {
 
     setDragging(false);
 
-    // Dragged far enough → change page
     if (dragX < -100 && current < items.length - 1) {
-      setCurrent(current + 1);
+      setCurrent((prev) => prev + 1);
     }
 
-    if (dragX > 100 && current > 0) {
-      setCurrent(current - 1);
+    else if (dragX > 100 && current > 0) {
+      setCurrent((prev) => prev - 1);
     }
 
-    // Return item to normal position
     setDragX(0);
   }
 
@@ -76,7 +79,8 @@ function Carousel() {
     <section className="relative w-full h-[600px] overflow-hidden">
 
       {/* LEFT SIDE */}
-      <div className="absolute left-[112px] top-[110px] w-[390px]">
+
+      <div className="absolute left-[150px] top-[110px] w-[390px]">
 
         <h1 className="text-3xl font-bold text-[#4d2cc4]">
           {item.title}
@@ -87,141 +91,189 @@ function Carousel() {
         </p>
 
         <div className="flex gap-3 mt-10">
-          <button className="
-            w-[140px]
-            h-[52px]
-            border-2
-            border-[#7650ff]
-            font-semibold
-          ">
+
+          <button
+            className="
+              w-[140px]
+              h-[52px]
+              border-2
+              border-[#7650ff]
+              font-semibold
+            "
+          >
             SHOP NOW
           </button>
 
-          <button className="
-            w-[140px]
-            h-[52px]
-            bg-[#4924c4]
-            text-white
-            font-semibold
-          ">
+          <button
+            className="
+              w-[140px]
+              h-[52px]
+              bg-[#4924c4]
+              text-white
+              font-semibold
+            "
+          >
             ADD TO CART
           </button>
+
         </div>
 
       </div>
 
-<div className="flex items-center h-fit w-fit flex-col absolute gap-4
-          right-[112px]
-          top-[110px]">
 
+      {/* RIGHT SIDE */}
 
-
-      {/* ITEM / IMAGE */}
-      <div className={`
-          
-          cursor-grab
-          select-none
-          overflow-hidden
-          w-fit
-          h-fit 
-        `}>
-<div
-        className={` 
-            border-4
-            w-[600px]
-            h-[400px]
-            rounded-3xl
-            overflow-clip
-          cursor-grab
+      <div
+        className="
+          flex
           items-center
-          select-none
-          ${dragging ? "cursor-grabbing" : ""}
-        `}
-        style={{
-          transform: `translateX(${dragX}px)`,
-          transition: dragging
-            ? "none"
-            : "transform 300ms ease",
-        }}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
+          h-fit
+          w-fit
+          flex-col
+          absolute
+          gap-4
+          right-[150px]
+          top-[110px]
+        "
       >
 
-        <img
-          src={item.image}
-          draggable="false"
-          alt="Not found"
+        {/* VIEWPORT */}
+
+        <div
           className="
-          w-full
-          h-full
-          rounded-2xl
-            object-cover
-            pointer-events-none
+            w-[600px]
+            h-[400px]
+            overflow-hidden
+            rounded-3xl
+            touch-pan-y
+            cursor-grab
+          "
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+        >
+
+          {/* TRACK */}
+
+          <div
+            className={`
+              flex
+              h-full
+              ${dragging ? "cursor-grabbing" : ""}
+              
+            `}
+            style={{
+              transform: `
+                translateX(
+                  calc(
+                    ${-current * 600}px + ${dragX}px
+                  )
+                )
+              `,
+
+              transition: dragging
+                ? "none"
+                : "transform 300ms ease",
+            }}
+          >
+
+            {/* ALL IMAGES */}
+
+            {items.map((item, index) => (
+
+              <div
+                key={index}
+                className="
+                  shrink-0
+                  w-[600px]
+                  h-[400px]
+                  border-4
+                  rounded-3xl
+                  overflow-hidden
+                "
+              >
+
+                <img
+                  src={item.image}
+                  alt={item.title}
+                  draggable="false"
+                  className="
+                    w-full
+                    h-full
+                    object-cover
+                    select-none
+                    select-none
+                  "
+                  onDragStart={(e) => e.preventDefault()}
+                  
+                />
+
+              </div>
+
+            ))}
+
+          </div>
+
+        </div>
+
+
+        {/* PAGINATION */}
+
+        <div
+          className="
+            flex
+            items-center
+            gap-4
             select-none
           "
-        />
-
-      </div>
-      </div>
-      
-
-
-      {/* PAGINATION */}
-      <div className="
-        
-        
-        flex
-        items-center
-        gap-4
-      ">
-
-        {/* Previous */}
-        <button
-          onClick={() =>
-            current > 0 && goToPage(current - 1)
-          }
-          className="text-2xl"
         >
-          ‹
-        </button>
 
-
-        {/* Dots */}
-        {items.map((_, index) => (
           <button
-            key={index}
-            onClick={() => goToPage(index)}
-            className={`
-              w-[15px]
-              h-[15px]
-              rounded-full
-              transition-all
-              duration-200
-
-              ${
-                current === index
-                  ? "bg-[#522E92] scale-110"
-                  : "bg-gray-300"
-              }
-            `}
-          />
-        ))}
+            onClick={() =>
+              current > 0 &&
+              goToPage(current - 1)
+            }
+            className="text-2xl cursor-pointer"
+          >
+            ‹
+          </button>
 
 
-        {/* Next */}
-        <button
-          onClick={() =>
-            current < items.length - 1 &&
-            goToPage(current + 1)
-          }
-          className="text-2xl"
-        >
-          ›
-        </button>
+          {items.map((_, index) => (
 
-      </div>
+            <button
+              key={index}
+              onClick={() => goToPage(index)}
+              className={`
+                w-[15px]
+                h-[15px]
+                rounded-full
+                transition-all
+                duration-200
+
+                ${
+                  current === index
+                    ? "bg-[#522E92] scale-110"
+                    : "bg-gray-300"
+                }
+             cursor-pointer `}
+            />
+
+          ))}
+
+
+          <button
+            onClick={() =>
+              current < items.length - 1 &&
+              goToPage(current + 1)
+            }
+            className="text-2xl cursor-pointer"
+          >
+            ›
+          </button>
+
+        </div>
 
       </div>
 
