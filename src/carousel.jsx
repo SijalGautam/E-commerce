@@ -99,6 +99,17 @@ function Carousel() {
               border-2
               border-[#7650ff]
               font-semibold
+
+              shadow-[2px_4px_9px_rgba(0,0,0,0.3),_-2px_-4px_9px_#fcfcfc]
+      hover:scale-[1.03] 
+      active:scale-[1]
+      cursor-pointer
+      
+      active:shadow-[2px_4px_9px_rgba(0,0,0,0.2),_-2px_-4px_9px_rgba(250,250,250,1)]
+      hover:shadow-[2px_4px_9px_rgba(0,0,0,0.4),_-2px_-4px_9px_rgba(250,250,250,1)]
+      transition duration-150 ease-in-out
+      active:translate-y-0.5
+      select-none
             "
           >
             SHOP NOW
@@ -111,6 +122,17 @@ function Carousel() {
               bg-[#4924c4]
               text-white
               font-semibold
+
+              shadow-[2px_4px_9px_rgba(0,0,0,0.3),_-2px_-4px_9px_#fcfcfc]
+      hover:scale-[1.03] 
+      active:scale-[1]
+      cursor-pointer
+      hover:bg-[#3c206d]
+      active:shadow-[2px_4px_9px_rgba(0,0,0,0.2),_-2px_-4px_9px_rgba(250,250,250,1)]
+      hover:shadow-[2px_4px_9px_rgba(0,0,0,0.4),_-2px_-4px_9px_rgba(250,250,250,1)]
+      transition duration-150 ease-in-out
+      active:translate-y-0.5
+      select-none
             "
           >
             ADD TO CART
