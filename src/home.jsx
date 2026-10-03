@@ -7,7 +7,7 @@ function App() {
             <div className="
             absolute inset-0
         -z-10
-        overflow-x-hidden
+        overflow-hidden
         bg-white
         select-none
              ">
