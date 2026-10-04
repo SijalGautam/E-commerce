@@ -22,7 +22,7 @@ function App() {
         Logo
       </div>
 
-      <a href="#">
+      <a href="/home">
     
     <div className="
       relative hover:text-[#522E92] transition duration-100 ease-linear
