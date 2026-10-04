@@ -1,4 +1,5 @@
 import Button from "./button.jsx"
+import {Link} from 'react-router-dom'
 
 function App() {
 
@@ -22,7 +23,7 @@ function App() {
         Logo
       </div>
 
-      <a href="/home">
+      <Link href="/home">
     
     <div className="
       relative hover:text-[#522E92] transition duration-100 ease-linear
@@ -37,7 +38,7 @@ group-active:bg-[#3c206d] active:duration-100
       
       </div>
       
-      </a>
+      </Link>
 
       <div className=" w-[419px] h-[49px]  bg-[#D9D9D9] rounded-[19px]
     
@@ -57,7 +58,7 @@ group-active:bg-[#3c206d] active:duration-100
       
 
 
-      <a href="#">  <div className="
+      <Link href="#">  <div className="
       relative hover:text-[#522E92] transition duration-100 ease-linear
      group origin-center active:text-[#3c206d]
       ">  <div>About</div>
@@ -67,9 +68,9 @@ group-active:bg-[#3c206d] active:duration-100
       group-hover:scale-x-100 transition-transform duration-300 origin-left
       "></div></div>
       
-      </a>
+      </Link>
 
-      <a href="#">  <div className="
+      <Link href="#">  <div className="
       relative hover:text-[#522E92] transition duration-100 ease-linear
      group origin-center active:text-[#3c206d]
       ">  <div>Contact</div>
@@ -79,9 +80,9 @@ group-active:bg-[#3c206d] active:duration-100
       group-hover:scale-x-100 transition-transform duration-300 origin-left
       "></div></div>
       
-       </a>
+       </Link>
 
-        <a href="#"> 
+        <Link href="#"> 
             
             <div className="
       relative hover:text-[#522E92] transition duration-100 ease-linear
@@ -90,7 +91,7 @@ group-active:bg-[#3c206d] active:duration-100
                 Log In
             </Button>
             </div>
-       </a>
+       </Link>
 
       </div>
      </div>
