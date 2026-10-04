@@ -76,11 +76,11 @@ function Carousel() {
   const item = items[current];
 
   return (
-    <section className="relative w-full h-[600px] overflow-hidden">
+    <div className="relative px-[150px] flex pt-50 w-full h-[600px] justify-between">
 
       {/* LEFT SIDE */}
 
-      <div className="absolute left-[150px] top-[110px] w-[390px]">
+      <div className="relative  w-[390px]">
 
         <h1 className="text-3xl font-bold text-[#4d2cc4]">
           {item.title}
@@ -152,10 +152,10 @@ function Carousel() {
           h-fit
           w-fit
           flex-col
-          absolute
+          relative
           gap-4
-          right-[150px]
-          top-[110px]
+          
+          
         "
       >
 
@@ -299,7 +299,7 @@ function Carousel() {
 
       </div>
 
-    </section>
+    </div>
   );
 }
 
