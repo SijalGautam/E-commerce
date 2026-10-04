@@ -23,7 +23,7 @@ function App() {
         Logo
       </div>
 
-      <Link href="/home">
+      <Link to="/home">
     
     <div className="
       relative hover:text-[#522E92] transition duration-100 ease-linear
@@ -58,7 +58,7 @@ group-active:bg-[#3c206d] active:duration-100
       
 
 
-      <Link href="#">  <div className="
+      <Link to ="#">  <div className="
       relative hover:text-[#522E92] transition duration-100 ease-linear
      group origin-center active:text-[#3c206d]
       ">  <div>About</div>
@@ -70,7 +70,7 @@ group-active:bg-[#3c206d] active:duration-100
       
       </Link>
 
-      <Link href="#">  <div className="
+      <Link to="#">  <div className="
       relative hover:text-[#522E92] transition duration-100 ease-linear
      group origin-center active:text-[#3c206d]
       ">  <div>Contact</div>
@@ -82,7 +82,7 @@ group-active:bg-[#3c206d] active:duration-100
       
        </Link>
 
-        <Link href="#"> 
+        <Link to="#"> 
             
             <div className="
       relative hover:text-[#522E92] transition duration-100 ease-linear
