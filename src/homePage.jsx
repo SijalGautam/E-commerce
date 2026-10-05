@@ -1,4 +1,4 @@
-
+import { NavLink } from "react-router-dom"
 
 const category = [
     {id:0, name:"Trending Electronics Right Now", 
@@ -37,7 +37,9 @@ function homePage() {
 
         <div key={x.id} className="text-3xl  text-[#030303] bg-[#3c206d3c] p-6 rounded-2xl flex justify-between">
            <div>{x.name} </div> 
-           <div>
+
+          <NavLink to= "/search">
+            <div>
             <button
             className="
               p-2
@@ -60,6 +62,8 @@ function homePage() {
             View All
           </button>
            </div>
+          </NavLink>
+           
         </div>
 
             <div className="flex my-6 justify-between">
