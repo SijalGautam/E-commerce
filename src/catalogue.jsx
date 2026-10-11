@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 const products = [
   {
     id: 1,
@@ -50,6 +52,9 @@ const products = [
 ];
 
 function SearchPage() {
+
+    const [sortOpen, setSortOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
   return (
     <div className="mx-[112px] my-14">
 
@@ -62,39 +67,122 @@ function SearchPage() {
       {/* Sort + Filter */}
       <div className="flex justify-center items-center gap-4 my-10">
 
-        <button
-          className="
-            px-6 py-3
-            border-2 border-[#7650ff]
-            rounded-xl
-            font-semibold
-            text-[#7650ff]
-            hover:bg-[#7650ff]
-            hover:text-white
-            transition
-            cursor-pointer
-          "
-        >
-          Sort
-        </button>
+        <div className="relative">
 
-        <button
-          className="
-            px-6 py-3
-            border-2 border-[#7650ff]
-            rounded-xl
-            font-semibold
-            text-[#7650ff]
-            hover:bg-[#7650ff]
-            hover:text-white
-            transition
-            cursor-pointer
-          "
-        >
-          Filter
-        </button>
+    <button
+      onClick={() => {
+        setSortOpen(!sortOpen);
+        setFilterOpen(false);
+      }}
+      className="
+        px-6 py-3
+        border-2 border-[#7650ff]
+        rounded-xl
+        font-semibold
+        text-[#7650ff]
+        hover:bg-[#7650ff]
+        hover:text-white
+        transition
+        cursor-pointer
+      "
+    >
+      Sort
+    </button>
 
+    {sortOpen && (
+      <div
+        className="
+          absolute
+          top-full
+          mt-2
+          left-0
+          w-48
+          bg-white
+          border
+          rounded-xl
+          shadow-lg
+          overflow-hidden
+          z-20
+        "
+      >
+        <div className="px-4 py-3 hover:bg-gray-100 cursor-pointer">
+          Price: Low to High
+        </div>
+
+        <div className="px-4 py-3 hover:bg-gray-100 cursor-pointer">
+          Price: High to Low
+        </div>
+
+        <div className="px-4 py-3 hover:bg-gray-100 cursor-pointer">
+          Newest
+        </div>
+
+        <div className="px-4 py-3 hover:bg-gray-100 cursor-pointer">
+          Most Popular
+        </div>
       </div>
+    )}
+
+  </div>
+
+        <div className="relative">
+
+    <button
+      onClick={() => {
+        setFilterOpen(!filterOpen);
+        setSortOpen(false);
+      }}
+      className="
+        px-6 py-3
+        border-2 border-[#7650ff]
+        rounded-xl
+        font-semibold
+        text-[#7650ff]
+        hover:bg-[#7650ff]
+        hover:text-white
+        transition
+        cursor-pointer
+      "
+    >
+      Filter
+    </button>
+
+    {filterOpen && (
+      <div
+        className="
+          absolute
+          top-full
+          mt-2
+          left-0
+          w-48
+          bg-white
+          border
+          rounded-xl
+          shadow-lg
+          overflow-hidden
+          z-20
+        "
+      >
+        <div className="px-4 py-3 hover:bg-gray-100 cursor-pointer">
+          Electronics
+        </div>
+
+        <div className="px-4 py-3 hover:bg-gray-100 cursor-pointer">
+          Cosmetics
+        </div>
+
+        <div className="px-4 py-3 hover:bg-gray-100 cursor-pointer">
+          Furniture
+        </div>
+
+        <div className="px-4 py-3 hover:bg-gray-100 cursor-pointer">
+          Under Rs. 10,000
+        </div>
+      </div>
+    )}
+
+  </div>
+  </div>
 
 
       {/* Product Cards */}
