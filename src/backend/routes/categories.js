@@ -7,9 +7,23 @@ const router = express.Router();
 router.get("/", async (req, res) => {
   try {
     const result = await pool.query(`
-      SELECT *
-      FROM categories
-      ORDER BY name ASC
+      SELECT
+    c.category_id AS c_id,
+    c.name       AS c_name,
+    p.product_id AS p_id,
+    p.name       AS "desc",
+    pi.image_url AS path
+FROM categories c
+JOIN LATERAL (
+    SELECT p.product_id, p.name
+    FROM products p
+    WHERE p.category_id = c.category_id
+    ORDER BY p.created_at DESC, p.product_id
+    LIMIT 3
+) p ON TRUE
+JOIN product_images pi
+  ON pi.product_id = p.product_id AND pi.is_primary = TRUE
+ORDER BY c.category_id, p.product_id;
     `);
 
     res.json(result.rows);
