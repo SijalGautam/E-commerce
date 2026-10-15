@@ -1,31 +1,27 @@
-import { NavLink } from "react-router-dom"
 
-const category = [
-    {id:0, name:"Trending Electronics Right Now", 
-        item:[
-            {desc:"Anime Catalogue", path:"/src/assets/Catalogue.png"},
-            {desc:"Face Creame Combo", path:"/src/assets/Cosmetics.webp"},
-            {desc:"Gaming Laptop", path:"/src/assets/Laptop.jpg"}
-        ]
-    },
-    {id:1, name:"Trending Cosmetics Right Now",
-        item:[
-            {desc:"Anime Catalogue", path:"/src/assets/Catalogue.png"},
-            {desc:"Face Creame Combo", path:"/src/assets/Cosmetics.webp"},
-            {desc:"Gaming Laptop", path:"/src/assets/Laptop.jpg"}
-        ]
-            
-        },
-    {id:2, name:"Trending Furniture Right Now",
-        item:[
-            {desc:"Anime Catalogue", path:"/src/assets/Catalogue.png"},
-            {desc:"Face Creame Combo", path:"/src/assets/Cosmetics.webp"},
-            {desc:"Gaming Laptop", path:"/src/assets/Laptop.jpg"}
-        ]
-    }
-]
+import { useEffect, useState } from "react";
+
 
 function homePage() {
+
+    const [category, setCategory] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    fetch("http://localhost:5000/home")
+      .then((res) => {
+        if (!res.ok) throw new Error("Request failed");
+        return res.json();
+      })
+      .then((data) => setCategory(data))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <div className="mt-40 text-center">Loading...</div>;
+  if (error) return <div className="mt-40 text-center">Error: {error}</div>;
+
   return (
 <>
 <div className="relative mx-[112px] my-14 mt-40 rounded-2xl p-2 border-3 text-[#4d2cc4] flex flex-col gap-2">
@@ -37,9 +33,7 @@ function homePage() {
 
         <div key={x.id} className="text-3xl  text-[#030303] bg-[#3c206d3c] p-6 rounded-2xl flex justify-between">
            <div>{x.name} </div> 
-
-          <NavLink to= "/search">
-            <div>
+           <div>
             <button
             className="
               p-2
@@ -62,8 +56,6 @@ function homePage() {
             View All
           </button>
            </div>
-          </NavLink>
-           
         </div>
 
             <div className="flex my-6 justify-between">

@@ -26,7 +26,21 @@ JOIN product_images pi
 ORDER BY c.category_id, p.product_id;
     `);
 
-    res.json(result.rows);
+    const data = Object.values(
+  result.rows.reduce((acc, r) => {
+    acc[r.c_id] ??= {
+      id: r.c_id,
+      name: `Trending ${r.c_name} Right Now`,
+      item: [],
+    };
+    acc[r.c_id].item.push({ desc: r.desc, path: r.path });
+    return acc;
+  }, {})
+);
+
+
+
+    res.json(data);
   } catch (error) {
     console.error(error);
 
