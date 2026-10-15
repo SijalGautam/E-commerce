@@ -1,107 +1,87 @@
-import laptop from "./assets/Laptop.jpg";
-import catalogue from "./assets/Catalogue.png";
-import cosmetics from "./assets/Cosmetics.webp";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
-const relatedProducts = [
-  {
-    id: 1,
-    name: "Gaming Mouse",
-    price: "Rs. 2,500",
-    oldPrice: "Rs. 3,500",
-    image: laptop,
-  },
-  {
-    id: 2,
-    name: "Gaming Keyboard",
-    price: "Rs. 4,500",
-    oldPrice: "Rs. 6,000",
-    image: catalogue,
-  },
-  {
-    id: 3,
-    name: "Gaming Headset",
-    price: "Rs. 3,200",
-    oldPrice: "Rs. 4,500",
-    image: cosmetics,
-  },
-];
+function RelatedProducts({ categoryId, currentId }) {
+  const navigate = useNavigate();
+  const [products, setProducts] = useState([]);
 
-function RelatedProducts() {
+  useEffect(() => {
+    let cancelled = false;
+
+    fetch(
+      `http://localhost:5000/product/related?category=${categoryId}&exclude=${currentId}`
+    )
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled) setProducts(data);
+      })
+      .catch(console.error);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [categoryId, currentId]);
+
+  const formatPrice = (n) =>
+    `Rs. ${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
+  if (products.length === 0) return null;
+
   return (
     <div className="my-12">
 
-         <div className="flex justify-between items-center mb-8">
+      <div className="flex justify-between items-center mb-8">
+        <h2 className="text-2xl font-bold">People Also Like</h2>
 
-        <h2 className="text-2xl font-bold">
-          People Also Like
-         
-        </h2>
-
-        <button className="
-          text-[#7650ff]
-          font-semibold
-          cursor-pointer
-        ">
+        <button
+          onClick={() => navigate(`/product?category=${categoryId}`)}
+          className="text-[#7650ff] font-semibold cursor-pointer"
+        >
           View All →
         </button>
-
       </div>
+
       <div className="grid grid-cols-3 gap-6">
+        {products.map((product) => {
+          const price = Number(product.price);
+          const discount = Number(product.discount_percent) || 0;
+          const finalPrice = price * (1 - discount / 100);
 
-        {relatedProducts.map((product) => (
+          return (
+            <div
+              key={product.product_id}
+              onClick={() => navigate(`/product/${product.product_id}`)}
+              className="flex gap-4 p-4 rounded-2xl border shadow-sm cursor-pointer hover:shadow-lg transition"
+            >
+              {/* Image */}
+              <div className="w-[120px] h-[120px] rounded-xl overflow-hidden bg-neutral-100 shrink-0">
+                {product.image_url && (
+                  <img
+                    src={product.image_url}
+                    alt={product.name}
+                    className="w-full h-full object-cover"
+                  />
+                )}
+              </div>
 
-          <div
-            key={product.id}
-            className="
-              flex
-              gap-4
-              p-4
-              rounded-2xl
-              border
-              shadow-sm
-              cursor-pointer
-              hover:shadow-lg
-              transition
-            "
-          >
+              {/* Information */}
+              <div className="flex flex-col justify-center">
+                <div className="font-semibold">{product.name}</div>
 
-            {/* Image */}
+                <div className="font-bold text-[#7650ff] mt-2">
+                  {formatPrice(finalPrice)}
+                </div>
 
-            <div className="w-[120px] h-[120px] rounded-xl overflow-hidden">
-
-              <img
-                src={product.image}
-                alt={product.name}
-                className="w-full h-full object-cover"
-              />
-
+                {discount > 0 && (
+                  <div className="text-sm text-gray-500 line-through">
+                    {formatPrice(price)}
+                  </div>
+                )}
+              </div>
             </div>
-
-
-            {/* Information */}
-
-            <div className="flex flex-col justify-center">
-
-              <div className="font-semibold">
-                {product.name}
-              </div>
-
-              <div className="font-bold text-[#7650ff] mt-2">
-                {product.price}
-              </div>
-
-              <div className="text-sm text-gray-500 line-through">
-                {product.oldPrice}
-              </div>
-
-            </div>
-
-          </div>
-
-        ))}
-
+          );
+        })}
       </div>
-
     </div>
   );
 }

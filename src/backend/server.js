@@ -17,7 +17,7 @@ app.get("/", (req, res) => {
   });
 });
 
-app.use("/api/products", productRoutes);
+app.use("/product", productRoutes);
 app.use("/home", categoryRoutes);
 
 app.listen(PORT, () => {

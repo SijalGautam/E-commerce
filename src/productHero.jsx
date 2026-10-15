@@ -1,44 +1,34 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
-import laptop from "./assets/Laptop.jpg";
-import catalogue from "./assets/Catalogue.png";
-import cosmetics from "./assets/Cosmetics.webp";
-
-const productImages = [
-  laptop,
-  catalogue,
-  cosmetics,
-];
-
-const colors = [
-  "bg-black",
-  "bg-white",
-  "bg-red-500",
-  "bg-blue-500",
-];
-
-function ProductHero() {
+function ProductHero({ product }) {
+  const navigate = useNavigate();
 
   const [currentImage, setCurrentImage] = useState(0);
-  const [selectedColor, setSelectedColor] = useState(0);
   const [quantity, setQuantity] = useState(1);
 
+  // Postgres returns numeric columns as strings
+  const price = Number(product.price);
+  const discount = Number(product.discount_percent) || 0;
+  const finalPrice = price * (1 - discount / 100);
+  const rating = Number(product.rating) || 0;
+  const reviewCount = Number(product.review_count) || 0;
+  const stock = product.stock_quantity;
+  const images = product.images?.length ? product.images : [];
+
+  const formatPrice = (n) => `Rs. ${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
   const increaseQuantity = () => {
-    setQuantity(quantity + 1);
+    if (quantity < stock) setQuantity(quantity + 1);
   };
 
   const decreaseQuantity = () => {
-    if (quantity > 1) {
-      setQuantity(quantity - 1);
-    }
+    if (quantity > 1) setQuantity(quantity - 1);
   };
 
   const handleQuantityChange = (e) => {
     const value = Number(e.target.value);
-
-    if (value >= 1) {
-      setQuantity(value);
-    }
+    if (value >= 1 && value <= stock) setQuantity(value);
   };
 
   return (
@@ -47,206 +37,108 @@ function ProductHero() {
       {/* ================= IMAGE ================= */}
 
       <div className="w-[50%]">
+        <div className="h-[400px] w-[83%] rounded-2xl overflow-hidden relative bg-neutral-100">
 
-        <div className="h-[400px] w-[83%] rounded-2xl overflow-hidden relative">
-
-          <img
-            src={productImages[currentImage]}
-            alt="product"
-            className="w-full h-full object-cover"
-          />
+          {images.length > 0 && (
+            <img
+              src={images[currentImage].image_url}
+              alt={product.name}
+              className="w-full h-full object-cover"
+            />
+          )}
 
           {/* Image pagination */}
-
-          <div className="
-            absolute
-            bottom-5
-            left-1/2
-            -translate-x-1/2
-            flex
-            gap-2
-            bg-white/80
-            px-3
-            py-2
-            rounded-full
-          ">
-
-            {productImages.map((_, index) => (
-
-              <button
-                key={index}
-                onClick={() => setCurrentImage(index)}
-                className={`
-                  w-3
-                  h-3
-                  rounded-full
-                  border
-                  cursor-pointer
-                  transition
-                  ${
-                    currentImage === index
-                      ? "bg-[#7650ff] scale-125"
-                      : "bg-white"
-                  }
-                `}
-              />
-
-            ))}
-
-          </div>
+          {images.length > 1 && (
+            <div className="absolute bottom-5 left-1/2 -translate-x-1/2 flex gap-2 bg-white/80 px-3 py-2 rounded-full">
+              {images.map((_, index) => (
+                <button
+                  key={index}
+                  onClick={() => setCurrentImage(index)}
+                  className={`w-3 h-3 rounded-full border cursor-pointer transition ${
+                    currentImage === index ? "bg-[#7650ff] scale-125" : "bg-white"
+                  }`}
+                />
+              ))}
+            </div>
+          )}
 
         </div>
-
       </div>
-
 
       {/* ================= PRODUCT INFORMATION ================= */}
 
       <div className="w-[50%]">
 
         {/* Seller */}
-
-        <div className="text-sm text-gray-500">
-          Tech Store
-        </div>
-
+        <div className="text-sm text-gray-500">{product.store_name}</div>
 
         {/* Product name */}
-
-        <h1 className="text-4xl font-bold mt-2">
-          Gaming Laptop
-        </h1>
-
+        <h1 className="text-4xl font-bold mt-2">{product.name}</h1>
 
         {/* Price */}
-
         <div className="flex items-center gap-4 mt-5">
-
           <span className="text-3xl font-bold text-[#7650ff]">
-            Rs. 95,000
+            {formatPrice(finalPrice)}
           </span>
 
-          <span className="text-lg text-gray-500 line-through">
-            Rs. 120,000
-          </span>
-
-          <span className="text-lg font-bold text-green-600">
-            21% OFF
-          </span>
-
+          {discount > 0 && (
+            <>
+              <span className="text-lg text-gray-500 line-through">
+                {formatPrice(price)}
+              </span>
+              <span className="text-lg font-bold text-green-600">
+                {discount}% OFF
+              </span>
+            </>
+          )}
         </div>
-
 
         {/* Rating */}
-
         <div className="flex items-center gap-1 mt-5 text-xl">
-
-          <span className="text-yellow-400">★</span>
-          <span className="text-yellow-400">★</span>
-          <span className="text-yellow-400">★</span>
-          <span className="text-yellow-400">★</span>
-          <span className="text-gray-300">★</span>
-
+          {[1, 2, 3, 4, 5].map((star) => (
+            <span
+              key={star}
+              className={star <= Math.round(rating) ? "text-yellow-400" : "text-gray-300"}
+            >
+              ★
+            </span>
+          ))}
+          {rating > 0 && (
+            <span className="text-sm text-gray-500 ml-2">{rating.toFixed(1)}</span>
+          )}
         </div>
-
 
         {/* Reviews */}
-
         <div className="text-sm text-gray-500 mt-1">
-          248 reviews
+          {reviewCount > 0
+            ? `${reviewCount} ${reviewCount === 1 ? "review" : "reviews"}`
+            : "No reviews yet"}
         </div>
 
-
-        {/* ================= VARIANTS ================= */}
-
-        <div className="
-          mt-7
-          border-2
-          rounded-2xl
-          p-5
-        ">
-
-          <div className="font-semibold mb-4">
-            Available Colors
-          </div>
-
-          <div className="flex gap-4">
-
-            {colors.map((color, index) => (
-
-              <button
-                key={index}
-                onClick={() => setSelectedColor(index)}
-                className={`
-                  w-10
-                  h-10
-                  rounded-full
-                  ${color}
-                  border-2
-                  flex
-                  items-center
-                  justify-center
-                  cursor-pointer
-                `}
-              >
-
-                {selectedColor === index && (
-                  <div className="
-                    w-5
-                    h-5
-                    rounded-full
-                    bg-white/70
-                  " />
-                )}
-
-              </button>
-
-            ))}
-
-          </div>
-
+        {/* Stock */}
+        <div className={`text-sm mt-3 ${stock > 0 ? "text-green-600" : "text-red-500"}`}>
+          {stock > 0 ? `${stock} in stock` : "Out of stock"}
         </div>
-
 
         {/* More from category */}
-
         <div className="mt-5">
-
-          <button className="
-            text-[#7650ff]
-            underline
-            cursor-pointer
-          ">
-            More with this category →
+          <button
+            onClick={() => navigate(`/products?category=${product.category_id}`)}
+            className="text-[#7650ff] underline cursor-pointer"
+          >
+            More in {product.category_name} →
           </button>
-
         </div>
-
 
         {/* ================= QUANTITY ================= */}
 
         <div className="mt-7">
+          <div className="font-semibold mb-2">Quantity</div>
 
-          <div className="font-semibold mb-2">
-            Quantity
-          </div>
-
-          <div className="
-            flex
-            w-[150px]
-            h-[45px]
-            border-2
-            rounded-xl
-            overflow-hidden
-          ">
-
+          <div className="flex w-[150px] h-[45px] border-2 rounded-xl overflow-hidden">
             <button
               onClick={decreaseQuantity}
-              className="
-                w-12
-                hover:bg-gray-100
-                cursor-pointer
-              "
+              className="w-12 hover:bg-gray-100 cursor-pointer"
             >
               −
             </button>
@@ -255,67 +147,37 @@ function ProductHero() {
               type="number"
               value={quantity}
               onChange={handleQuantityChange}
-              className="
-                w-full
-                text-center
-                outline-none
-              "
+              className="w-full text-center outline-none"
             />
 
             <button
               onClick={increaseQuantity}
-              className="
-                w-12
-                hover:bg-gray-100
-                cursor-pointer
-              "
+              className="w-12 hover:bg-gray-100 cursor-pointer"
             >
               +
             </button>
-
           </div>
-
         </div>
-
 
         {/* ================= BUTTONS ================= */}
 
         <div className="flex gap-4 mt-7">
-
-          <button className="
-            flex-1
-            h-14
-            rounded-xl
-            border-2
-            border-[#7650ff]
-            text-[#7650ff]
-            font-bold
-            hover:bg-[#7650ff]
-            hover:text-white
-            transition
-            cursor-pointer
-          ">
+          <button
+            disabled={stock === 0}
+            className="flex-1 h-14 rounded-xl border-2 border-[#7650ff] text-[#7650ff] font-bold hover:bg-[#7650ff] hover:text-white transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
             Add to Cart
           </button>
 
-          <button className="
-            flex-1
-            h-14
-            rounded-xl
-            bg-[#7650ff]
-            text-white
-            font-bold
-            hover:scale-[1.02]
-            transition
-            cursor-pointer
-          ">
+          <button
+            disabled={stock === 0}
+            className="flex-1 h-14 rounded-xl bg-[#7650ff] text-white font-bold hover:scale-[1.02] transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
             Buy Now
           </button>
-
         </div>
 
       </div>
-
     </div>
   );
 }

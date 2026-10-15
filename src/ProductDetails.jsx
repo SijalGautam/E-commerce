@@ -27,7 +27,7 @@ const reviews = [
   },
 ];
 
-function ProductDetails() {
+function ProductDetails(product) {
 
   const [activeTab, setActiveTab] = useState("specification");
 

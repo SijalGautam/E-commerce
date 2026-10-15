@@ -88,6 +88,47 @@ router.get("/", async (req, res) => {
   }
 });
 
+    // GET /product/related?category=1&exclude=3
+router.get("/related", async (req, res) => {
+  try {
+    const categoryId = Number(req.query.category);
+    const excludeId = Number(req.query.exclude) || 0;
+
+    if (!Number.isInteger(categoryId)) {
+      return res.status(400).json({ message: "Invalid category id" });
+    }
+
+    const result = await pool.query(
+      `
+      SELECT
+        p.product_id,
+        p.name,
+        p.price,
+        p.discount_percent,
+        pi.image_url,
+        COALESCE(SUM(oi.quantity), 0)::int AS total_sold
+      FROM products p
+      JOIN categories c ON c.category_id = p.category_id
+      LEFT JOIN order_items oi ON oi.product_id = p.product_id
+      LEFT JOIN product_images pi
+        ON pi.product_id = p.product_id AND pi.is_primary = TRUE
+      WHERE p.category_id = $1
+        AND p.product_id <> $2
+      GROUP BY p.product_id, pi.image_id
+      ORDER BY total_sold DESC, p.product_id
+      LIMIT 3
+      `,
+      [categoryId, excludeId]
+    );
+
+    res.json(result.rows);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Failed to fetch related products" });
+  }
+});
+
+
 // GET one product
 router.get("/:id", async (req, res) => {
   try {
@@ -96,7 +137,7 @@ router.get("/:id", async (req, res) => {
     const productResult = await pool.query(
       `
       SELECT
-        p.*,
+        p.*, AVG(r.rating) AS rating, COUNT(r.review_id) AS review_count,
         s.seller_id,
         s.store_name,
         c.category_id,
@@ -106,7 +147,10 @@ router.get("/:id", async (req, res) => {
         ON p.seller_id = s.seller_id
       JOIN categories c
         ON p.category_id = c.category_id
+      LEFT JOIN reviews r
+        ON p.product_id = r.product_id
       WHERE p.product_id = $1
+      GROUP BY p.product_id, s.seller_id, c.category_id
       `,
       [id]
     );

@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-
+import { NavLink} from 'react-router-dom'
 
 function homePage() {
 
@@ -32,7 +32,9 @@ function homePage() {
             <div className="bg-[#3c206d23] p-1 rounded-2xl border-2">
 
         <div key={x.id} className="text-3xl  text-[#030303] bg-[#3c206d3c] p-6 rounded-2xl flex justify-between">
-           <div>{x.name} </div> 
+          
+            <div>{x.name} </div> 
+           
            <div>
             <button
             className="
@@ -61,9 +63,13 @@ function homePage() {
             <div className="flex my-6 justify-between">
 {x.item.map((y)=>(
        
+    <NavLink key={y.id} to={`/product/${y.id}`} className="w-full">
+
+   
+       
       <div className='
        p-1 m-1 box-border border-neutral-700 rounded-2xl
-        w-full h-[300px]
+       h-[300px]
     cursor-pointer
       bg-neutral-50
 
@@ -112,7 +118,7 @@ function homePage() {
           {y.desc}
         </div>
       </div>
-    
+     </NavLink>
         ))}
             </div>
         

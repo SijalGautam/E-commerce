@@ -31,7 +31,7 @@ const storeProducts = [
   },
 ];
 
-function StoreProducts() {
+function StoreProducts(sellerId, currentId) {
 
   const [page, setPage] = useState(1);
 

@@ -33,7 +33,7 @@ ORDER BY c.category_id, p.product_id;
       name: `Trending ${r.c_name} Right Now`,
       item: [],
     };
-    acc[r.c_id].item.push({ desc: r.desc, path: r.path });
+    acc[r.c_id].item.push({ id:r.p_id, desc: r.desc, path: r.path });
     return acc;
   }, {})
 );
@@ -49,6 +49,9 @@ ORDER BY c.category_id, p.product_id;
     });
   }
 });
+
+
+//hya vanda muni ko not made.
 
 // GET one category
 router.get("/:id", async (req, res) => {
