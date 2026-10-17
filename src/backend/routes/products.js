@@ -184,6 +184,103 @@ router.get("/store", async (req, res) => {
   }
 });
 
+// GET product/:id/specs
+router.get("/:id/specs", async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      return res.status(400).json({ message: "Invalid product id" });
+    }
+
+    const result = await pool.query(
+      `
+      SELECT
+        ps.spec_id,
+        ps.spec_group,
+        ps.spec_name,
+        ps.spec_value
+      FROM products p
+      JOIN product_specs ps ON ps.product_id = p.product_id
+      WHERE p.product_id = $1
+      ORDER BY ps.display_order, ps.spec_id
+      `,
+      [id]
+    );
+
+    res.json(result.rows);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Failed to fetch specs" });
+  }
+});
+
+// GET /product/:id/reviews?sort=highest&min_rating=0&page=1
+router.get("/:id/reviews", async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      return res.status(400).json({ message: "Invalid product id" });
+    }
+
+    const LIMIT = 5;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const minRating = Math.min(5, Math.max(0, parseInt(req.query.min_rating, 10) || 0));
+
+    // whitelist: never put raw query input into ORDER BY
+    const sorts = {
+      highest: "r.rating DESC",
+      lowest: "r.rating ASC",
+      liked: "likes DESC",
+      newest: "r.created_at DESC",
+    };
+    const orderBy = sorts[req.query.sort] || sorts.highest;
+
+    const countResult = await pool.query(
+      `SELECT COUNT(*)::int AS total
+       FROM reviews
+       WHERE product_id = $1 AND rating >= $2`,
+      [id, minRating]
+    );
+    const total = countResult.rows[0].total;
+
+    const result = await pool.query(
+      `
+      SELECT
+        r.review_id,
+        r.rating,
+        r.review_text,
+        r.created_at,
+        c.name       AS customer_name,
+        rr.reply_text,
+        s.store_name AS reply_by,
+        COUNT(DISTINCT rl.customer_id)::int AS likes,
+        COUNT(DISTINCT rd.customer_id)::int AS dislikes
+      FROM reviews r
+      JOIN customers c             ON c.customer_id = r.customer_id
+      LEFT JOIN review_replies rr  ON rr.review_id  = r.review_id
+      LEFT JOIN sellers s          ON s.seller_id   = rr.seller_id
+      LEFT JOIN review_likes rl    ON rl.review_id  = r.review_id
+      LEFT JOIN review_dislikes rd ON rd.review_id  = r.review_id
+      WHERE r.product_id = $1 AND r.rating >= $2
+      GROUP BY r.review_id, c.customer_id, rr.reply_id, s.seller_id
+      ORDER BY ${orderBy}, r.review_id DESC
+      LIMIT $3 OFFSET $4
+      `,
+      [id, minRating, LIMIT, (page - 1) * LIMIT]
+    );
+
+    res.json({
+      reviews: result.rows,
+      total,
+      page,
+      totalPages: Math.max(1, Math.ceil(total / LIMIT)),
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Failed to fetch reviews" });
+  }
+});
+
 
 // GET one product
 router.get("/:id", async (req, res) => {
