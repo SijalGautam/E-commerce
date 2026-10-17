@@ -128,6 +128,62 @@ router.get("/related", async (req, res) => {
   }
 });
 
+// GET product/store?seller=1&exclude=3&page=1
+router.get("/store", async (req, res) => {
+  try {
+    const sellerId = Number(req.query.seller);
+    const excludeId = Number(req.query.exclude) || 0;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const LIMIT = 4;
+
+    if (!Number.isInteger(sellerId)) {
+      return res.status(400).json({ message: "Invalid seller id" });
+    }
+
+    const countResult = await pool.query(
+      `
+      SELECT COUNT(*)::int AS total
+      FROM products
+      WHERE seller_id = $1 AND product_id <> $2
+      `,
+      [sellerId, excludeId]
+    );
+    const total = countResult.rows[0].total;
+
+    const result = await pool.query(
+      `
+      SELECT
+        p.product_id,
+        p.name,
+        p.price,
+        p.discount_percent,
+        pi.image_url,
+        COALESCE(SUM(oi.quantity), 0)::int AS total_sold
+      FROM products p
+      LEFT JOIN order_items oi ON oi.product_id = p.product_id
+      LEFT JOIN product_images pi
+        ON pi.product_id = p.product_id AND pi.is_primary = TRUE
+      WHERE p.seller_id = $1
+        AND p.product_id <> $2
+      GROUP BY p.product_id, pi.image_id
+      ORDER BY total_sold DESC, p.product_id
+      LIMIT $3 OFFSET $4
+      `,
+      [sellerId, excludeId, LIMIT, (page - 1) * LIMIT]
+    );
+
+    res.json({
+      products: result.rows,
+      total,
+      page,
+      totalPages: Math.max(1, Math.ceil(total / LIMIT)),
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Failed to fetch store products" });
+  }
+});
+
 
 // GET one product
 router.get("/:id", async (req, res) => {

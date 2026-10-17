@@ -44,7 +44,7 @@ function ProductPage() {
       <ProductHero product={product} />
       <RelatedProducts categoryId={product.category_id} currentId={product.product_id} />
       <ProductDetails product={product} />
-      <StoreProducts sellerId={product.seller_id} currentId={product.product_id} />
+      <StoreProducts sellerId={product.seller_id} currentId={product.product_id} storeName={product.store_name}/>
     </div>
   );
 }
