@@ -34,7 +34,7 @@ function RelatedProducts({ categoryId, currentId }) {
         <h2 className="text-2xl font-bold">People Also Like</h2>
 
         <button
-          onClick={() => navigate(`/product?category=${categoryId}`)}
+          onClick={() => navigate(`/search?category=${categoryId}`)}
           className="text-[#7650ff] font-semibold cursor-pointer"
         >
           View All →
