@@ -1,12 +1,26 @@
 import Button from "./button.jsx"
-import { NavLink} from 'react-router-dom'
-import { useState, useEffect } from 'react';
-
-
-  
+import { NavLink, useNavigate, useSearchParams } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useAuth } from "./AuthContext.jsx";
 
 function App() {
+  const { user, logout } = useAuth();
+  console.log(user, logout);
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [query, setQuery] = useState("");
 
+  // keep the box in sync with the URL (cleared when you leave the search page)
+  useEffect(() => {
+    setQuery(searchParams.get("search") || "");
+  }, [searchParams]);
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    const q = query.trim();
+    if (!q) return;
+    navigate(`/search?search=${encodeURIComponent(q)}`);
+  };
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
 
@@ -35,9 +49,12 @@ function App() {
     };
   }, [lastScrollY]);
 
+
+
   return (
     <>
-     <div className={`
+
+      <div className={`
      fixed top-0 left-0 w-full transition-transform duration-300
      flex justify-between items-center
      px-[112px]
@@ -52,84 +69,98 @@ function App() {
      ${isVisible ? 'translate-y-0' : '-translate-y-full'}
      `}>
 
-    <div className="
+        <div className="
       flex gap-[68px] items-center">
-        <div>
-        Logo
-      </div>
+          <div>
+            Logo
+          </div>
 
-      <NavLink className={(e)=>(e.isActive? "text-[#522E92]":"")} to="/home">
-    
-    <div className="
+          <NavLink className={(e) => (e.isActive ? "text-[#522E92]" : "")} to="/home">
+
+            <div className="
       relative hover:text-[#522E92] transition duration-100 ease-linear
      group  origin-center  active:text-[#3c206d]
-      ">  <div>Home</div> 
+      ">  <div>Home</div>
 
-       <div className="
+              <div className="
       absolute w-full bg-[#522E92] h-1 scale-x-0 left-0 -bottom-2
 group-active:bg-[#3c206d] active:duration-100
       group-hover:scale-x-100 transition-transform duration-300 origin-left
       "></div>
-      
-      </div>
-      
-      </NavLink>
 
-      <div className=" w-[419px] h-[49px]  bg-[#D9D9D9] rounded-[19px]
-    
-     
-    ">
+            </div>
 
-    </div>
+          </NavLink>
 
-    </div>
+          <form
+            onSubmit={handleSearch}
+            className="w-[419px] h-[49px] bg-[#D9D9D9] rounded-[19px] flex items-center px-4 gap-2"
+          >
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search products..."
+              className="flex-1 bg-transparent outline-none text-base font-normal"
+            />
 
-    
-      
+            <button type="submit" className="cursor-pointer text-[#522E92]" aria-label="Search">
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                <circle cx="11" cy="11" r="7" />
+                <line x1="16.5" y1="16.5" x2="22" y2="22" />
+              </svg>
+            </button>
+          </form>
 
-      <div className="
+        </div>
+
+
+
+
+        <div className="
       flex gap-[68px]
       ">
-      
 
 
-      <NavLink className={(e)=>(e.isActive? "text-[#522E92]":"")} to ="/About">  <div className="
+
+          <NavLink className={(e) => (e.isActive ? "text-[#522E92]" : "")} to="/About">  <div className="
       relative hover:text-[#522E92] transition duration-100 ease-linear
      group origin-center active:text-[#3c206d]
       ">  <div>FAQ</div>
-       <div className="
+            <div className="
       absolute w-full bg-[#522E92] h-1 scale-x-0 left-0 -bottom-2
 group-active:bg-[#3c206d] active:duration-100
       group-hover:scale-x-100 transition-transform duration-300 origin-left
       "></div></div>
-      
-      </NavLink>
 
-      <NavLink className={(e)=>(e.isActive? "text-[#522E92]":"")} to="/Contact">  <div className="
+          </NavLink>
+
+          <NavLink className={(e) => (e.isActive ? "text-[#522E92]" : "")} to="/Contact">  <div className="
       relative hover:text-[#522E92] transition duration-100 ease-linear
      group origin-center active:text-[#3c206d]
       ">  <div>Contact</div>
-      <div className="
+            <div className="
       absolute w-full bg-[#522E92] h-1 scale-x-0 left-0 -bottom-2
 group-active:bg-[#3c206d] active:duration-100
       group-hover:scale-x-100 transition-transform duration-300 origin-left
       "></div></div>
-      
-       </NavLink>
 
-        <NavLink className={(e)=>(e.isActive? "text-[#522E92]":"")} to="Login"> 
-            
-            <div className="
-      relative hover:text-[#522E92] transition duration-100 ease-linear
-     group origin-center">
-                <Button  >
-                Log In
-            </Button>
+          </NavLink>
+
+          {user ? (
+            <div className="flex items-center gap-4">
+              <span className="text-base">Hi, {user.name.split(" ")[0]}</span>
+              <Button onClick={console.log("button clicked")}>Log Out</Button>
             </div>
-       </NavLink>
+          ) : (
+            <NavLink to="/login">
+              <Button>Log In</Button>
+            </NavLink>
+          )}
 
+        </div>
       </div>
-     </div>
     </>
   )
 }

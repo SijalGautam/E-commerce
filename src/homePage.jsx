@@ -1,9 +1,9 @@
 
 import { useEffect, useState } from "react";
-import { NavLink} from 'react-router-dom'
+import { NavLink, useNavigate} from 'react-router-dom'
 
 function homePage() {
-
+  const navigate = useNavigate();
     const [category, setCategory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -37,6 +37,7 @@ function homePage() {
            
            <div>
             <button
+            onClick={() => navigate(`/search?category=${x.id}&sort=popular`)}
             className="
               p-2
               border-2

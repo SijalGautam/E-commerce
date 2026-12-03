@@ -123,7 +123,7 @@ function ProductHero({ product }) {
         {/* More from category */}
         <div className="mt-5">
           <button
-            onClick={() => navigate(`/products?category=${product.category_id}`)}
+            onClick={() => navigate(`/search?category=${product.category_id}`)}
             className="text-[#7650ff] underline cursor-pointer"
           >
             More in {product.category_name} →

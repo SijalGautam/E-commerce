@@ -1,7 +1,12 @@
+import { useAuth } from "./AuthContext.jsx";
+
+
 function Button({children}){
+    
+    const { logout } = useAuth();
     return(
 
-         <button className="
+         <button onClick={logout} className="
       w-[134px] py-1 bg-[#522E92]
       font-semibold
       box-border

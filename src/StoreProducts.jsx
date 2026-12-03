@@ -52,7 +52,7 @@ function StoreProducts({ sellerId, currentId, storeName }) {
         </h2>
 
         <button
-          onClick={() => navigate(`/products?seller=${sellerId}`)}
+          onClick={() => navigate(`/search?seller=${sellerId}`)}
           className="text-[#7650ff] font-semibold cursor-pointer"
         >
           View All →
