@@ -366,4 +366,7 @@ INSERT INTO product_specs (product_id, spec_group, spec_name, spec_value, displa
 (12, 'Connectivity','Compatibility',   'Windows, macOS',             11),
 (12, 'Physical',   'Weight',           '95 g',                       12),
 (12, 'Physical',   'Warranty',         '1 year',                     13);
+
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS profile_image TEXT;
+ALTER TABLE sellers   ADD COLUMN IF NOT EXISTS profile_image TEXT;
  

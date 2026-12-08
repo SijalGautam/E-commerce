@@ -149,10 +149,22 @@ group-active:bg-[#3c206d] active:duration-100
           </NavLink>
 
           {user ? (
-            <div className="flex items-center gap-4">
-              <span className="text-base">Hi, {user.name.split(" ")[0]}</span>
-              <Button onClick={console.log("button clicked")}>Log Out</Button>
-            </div>
+            <NavLink to="/profile" className={(e) => (e.isActive ? "text-[#522E92]" : "")}>
+    <div className="flex items-center gap-3 hover:text-[#522E92] transition">
+      <div className="w-10 h-10 rounded-full overflow-hidden bg-[#522E92] text-white flex items-center justify-center">
+        {user.profile_image ? (
+          <img
+            src={`http://localhost:5000${user.profile_image}`}
+            alt="Profile"
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          user.name?.[0]?.toUpperCase()
+        )}
+      </div>
+      <span></span>
+    </div>
+  </NavLink>
           ) : (
             <NavLink to="/login">
               <Button>Log In</Button>

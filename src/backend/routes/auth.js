@@ -6,26 +6,12 @@ const { authenticate } = require("../middleware/auth");
 
 const router = express.Router();
 
-// whitelist: these names are the only values ever put into SQL text
-const TABLES = {
-  customer: { table: "customers", idCol: "customer_id" },
-  seller: { table: "sellers", idCol: "seller_id" },
-};
+const { TABLES, publicUser } = require("../utils/user");
 
 const signToken = (id, role) =>
   jwt.sign({ id, role }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN || "7d",
   });
-
-// never send password_hash to the client
-const publicUser = (row, role) => ({
-  id: row[TABLES[role].idCol],
-  role,
-  name: row.name,
-  email: row.email,
-  phone: row.phone,
-  ...(role === "seller" && { store_name: row.store_name }),
-});
 
 // POST /auth/register
 router.post("/register", async (req, res) => {

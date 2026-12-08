@@ -5,6 +5,7 @@ import StartPage from "./startPage.jsx"
 import HomePage from "./homePage.jsx"
 import SearchPage from "./catalogue.jsx"
 import ProdDetails from "./ProductPage.jsx"
+import Profile from "./profile.jsx"
 import Auth from "./auth.jsx"
 import ProtectedRoute from './protectedRoutes.jsx'
 import {AuthProvider} from './AuthContext.jsx'
@@ -37,6 +38,8 @@ function App() {
         element={<ProtectedRoute roles={["customer"]}><Cart /></ProtectedRoute>}
         />
         */}
+
+        <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
 
       </Routes>
       

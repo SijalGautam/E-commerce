@@ -50,24 +50,26 @@ export function AuthProvider({ children }) {
   const register = (fields) => sendAuth("register", fields);
 
   // fetch that adds the token and logs out if the server says it's expired
+
+  //AuthContext.jsx needs two changes. First, authFetch currently forces Content-Type: application/json, which would break the file upload (the browser must set the multipart boundary itself). Second, the context has to expose setUser, so the Profile page can update the user after edits.
+  
   const authFetch = useCallback(
-    async (url, options = {}) => {
-      const res = await fetch(url, {
-        ...options,
-        headers: {
-          "Content-Type": "application/json",
-          ...options.headers,
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      if (res.status === 401) logout();
-      return res;
-    },
-    [token, logout]
-  );
+  async (url, options = {}) => {
+    const headers = { ...options.headers, Authorization: `Bearer ${token}` };
+    // let the browser set Content-Type for file uploads
+    if (!(options.body instanceof FormData)) {
+      headers["Content-Type"] = "application/json";
+    }
+
+    const res = await fetch(url, { ...options, headers });
+    if (res.status === 401) logout();
+    return res;
+  },
+  [token, logout]
+);
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout, authFetch }}>
+    <AuthContext.Provider value={{ user, setUser, token, loading, login, register, logout, authFetch }}>
       {children}
     </AuthContext.Provider>
   );
