@@ -1,12 +1,12 @@
 import Button from "./button.jsx"
-import { NavLink, useNavigate, useSearchParams } from "react-router-dom";
+import { NavLink, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { useAuth } from "./AuthContext.jsx";
 
 function App() {
-  const { user, logout } = useAuth();
-  console.log(user, logout);
+  const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const [query, setQuery] = useState("");
 
@@ -124,17 +124,19 @@ group-active:bg-[#3c206d] active:duration-100
 
 
 
-          <NavLink className={(e) => (e.isActive ? "text-[#522E92]" : "")} to="/About">  <div className="
-      relative hover:text-[#522E92] transition duration-100 ease-linear
-     group origin-center active:text-[#3c206d]
-      ">  <div>FAQ</div>
-            <div className="
-      absolute w-full bg-[#522E92] h-1 scale-x-0 left-0 -bottom-2
-group-active:bg-[#3c206d] active:duration-100
-      group-hover:scale-x-100 transition-transform duration-300 origin-left
-      "></div></div>
-
-          </NavLink>
+          {user?.role === "customer" && (
+            <NavLink to="/cart" aria-label="Shopping cart" title="Cart" className={({ isActive }) => `relative transition hover:text-[#522E92] ${isActive ? "text-[#522E92]" : ""}`}>
+              <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" />
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+              </svg>
+            </NavLink>
+          )}
+          {user?.role === "seller" && (
+            <NavLink to="/shop" aria-label="My shop" title="My shop" className={({ isActive }) => `transition hover:text-[#522E92] ${isActive ? "text-[#522E92]" : ""}`}>
+              <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 9 4.5 3h15L21 9"/><path d="M4 9v11h16V9M4 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 5 1"/><path d="M9 20v-6h6v6"/></svg>
+            </NavLink>
+          )}
 
           <NavLink className={(e) => (e.isActive ? "text-[#522E92]" : "")} to="/Contact">  <div className="
       relative hover:text-[#522E92] transition duration-100 ease-linear
@@ -166,7 +168,7 @@ group-active:bg-[#3c206d] active:duration-100
     </div>
   </NavLink>
           ) : (
-            <NavLink to="/login">
+            <NavLink to="/login" state={{ from: location }}>
               <Button>Log In</Button>
             </NavLink>
           )}

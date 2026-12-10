@@ -6,7 +6,9 @@ import HomePage from "./homePage.jsx"
 import SearchPage from "./catalogue.jsx"
 import ProdDetails from "./ProductPage.jsx"
 import Profile from "./profile.jsx"
-import Auth from "./auth.jsx"
+import Cart from "./Cart.jsx"
+import SellerShop from "./SellerShop.jsx"
+import Auth from "./Auth.jsx"
 import ProtectedRoute from './protectedRoutes.jsx'
 import {AuthProvider} from './AuthContext.jsx'
 import {BrowserRouter, Routes, Route} from 'react-router-dom'
@@ -23,6 +25,8 @@ function App() {
         <Route path="/home" element={<HomePage />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/product/:id" element={<ProdDetails />} />
+        <Route path="/cart" element={<Cart />} />
+        <Route path="/shop" element={<SellerShop />} />
         
         <Route path="/login" element={<Auth mode="login" />} />
         <Route path="/register" element={<Auth mode="register" />} />

@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "./AuthContext.jsx";
 
 function ProductHero({ product }) {
   const navigate = useNavigate();
+  const { user, authFetch } = useAuth();
+  const [cartMessage, setCartMessage] = useState("");
 
   const [currentImage, setCurrentImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
@@ -29,6 +32,19 @@ function ProductHero({ product }) {
   const handleQuantityChange = (e) => {
     const value = Number(e.target.value);
     if (value >= 1 && value <= stock) setQuantity(value);
+  };
+
+  const addToCart = async () => {
+    if (user?.role !== "customer") { navigate("/login"); return; }
+    try {
+      const response = await authFetch("http://localhost:5000/api/cart/items", {
+        method: "POST",
+        body: JSON.stringify({ product_id: product.product_id, quantity }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Could not add item");
+      setCartMessage("Added to cart");
+    } catch (error) { setCartMessage(error.message); }
   };
 
   return (
@@ -163,6 +179,7 @@ function ProductHero({ product }) {
 
         <div className="flex gap-4 mt-7">
           <button
+            onClick={addToCart}
             disabled={stock === 0}
             className="flex-1 h-14 rounded-xl border-2 border-[#7650ff] text-[#7650ff] font-bold hover:bg-[#7650ff] hover:text-white transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
@@ -176,6 +193,7 @@ function ProductHero({ product }) {
             Buy Now
           </button>
         </div>
+        {cartMessage && <div role="status" className="mt-3 text-sm text-[#522E92]">{cartMessage} {cartMessage === "Added to cart" && <button onClick={() => navigate("/cart")} className="underline">View cart</button>}</div>}
 
       </div>
     </div>

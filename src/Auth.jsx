@@ -7,7 +7,8 @@ function Auth({ mode }) {
   const { user, login, register } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = location.state?.from?.pathname || "/home";
+  const from = location.state?.from?.pathname || "/home" ;
+
 
   const [role, setRole] = useState("customer");
   const [form, setForm] = useState({ name: "", email: "", password: "", phone: "", store_name: "" });
@@ -23,6 +24,7 @@ function Auth({ mode }) {
     setError("");
     setSubmitting(true);
     try {
+      console.log("submit login");
       if (isLogin) await login(role, form.email, form.password);
       else await register({ role, ...form });
       navigate(from, { replace: true });
@@ -93,9 +95,9 @@ function Auth({ mode }) {
 
       <div className="mt-6 text-sm text-center text-gray-600">
         {isLogin ? (
-          <>No account? <Link to="/register" className="text-[#7650ff] underline">Sign up</Link></>
+          <>No account? <Link to="/register" state={location.state} className="text-[#7650ff] underline">Sign up</Link></>
         ) : (
-          <>Already registered? <Link to="/login" className="text-[#7650ff] underline">Log in</Link></>
+          <>Already registered? <Link to="/login" state={location.state} className="text-[#7650ff] underline">Log in</Link></>
         )}
       </div>
     </div>
