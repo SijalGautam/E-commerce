@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { NavLink, useNavigate} from 'react-router-dom'
+import { getImageUrl } from "./imageUrl.js";
 
 function homePage() {
   const navigate = useNavigate();
@@ -95,7 +96,7 @@ function homePage() {
         
         relative
         '>
-          <img src={y.path} alt="img"
+          <img src={getImageUrl(y.path)} alt="img"
           className='  min-h-[100%] overflow-hidden 
           group-hover:scale-[1.05]
           transition duration-500 ease-out

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { getImageUrl } from "./imageUrl.js";
 
 const API = "http://localhost:5000/search";
 
@@ -214,7 +215,7 @@ function SearchPage() {
               <div className="h-[220px] rounded-2xl overflow-hidden relative bg-neutral-200">
                 {product.image_url && (
                   <img
-                    src={product.image_url}
+                    src={getImageUrl(product.image_url)}
                     alt={product.name}
                     className="w-full h-full object-cover group-hover:scale-110 transition duration-500"
                   />

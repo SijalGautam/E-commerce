@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { getImageUrl } from "./imageUrl.js";
 
 function RelatedProducts({ categoryId, currentId }) {
   const navigate = useNavigate();
@@ -57,7 +58,7 @@ function RelatedProducts({ categoryId, currentId }) {
               <div className="w-[120px] h-[120px] rounded-xl overflow-hidden bg-neutral-100 shrink-0">
                 {product.image_url && (
                   <img
-                    src={product.image_url}
+                    src={getImageUrl(product.image_url)}
                     alt={product.name}
                     className="w-full h-full object-cover"
                   />

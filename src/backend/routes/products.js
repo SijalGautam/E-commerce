@@ -1,5 +1,6 @@
 const express = require("express");
 const pool = require("../db");
+const { authenticate, authorize } = require("../middleware/auth");
 
 const router = express.Router();
 
@@ -452,17 +453,20 @@ router.put("/:id", async (req, res) => {
 });
 
 // DELETE product
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", authenticate, authorize("seller"), async (req, res) => {
   try {
-    const { id } = req.params;
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) {
+      return res.status(400).json({ message: "Invalid product id" });
+    }
 
     const result = await pool.query(
       `
       DELETE FROM products
-      WHERE product_id = $1
+      WHERE product_id = $1 AND seller_id = $2
       RETURNING *
       `,
-      [id]
+      [id, req.user.id]
     );
 
     if (result.rows.length === 0) {
@@ -477,6 +481,12 @@ router.delete("/:id", async (req, res) => {
     });
   } catch (error) {
     console.error(error);
+
+    if (error.code === "23503") {
+      return res.status(409).json({
+        message: "This product is linked to an order or cart and cannot be deleted.",
+      });
+    }
 
     res.status(500).json({
       message: "Failed to delete product",

@@ -13,27 +13,20 @@ function ProductPage() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-
     let isCurrent = true;
-
     setLoading(true);
+    setError(null);
     fetch(`http://localhost:5000/product/${id}`)
       .then((res) => {
         if (!res.ok) throw new Error("Product not found");
         return res.json();
       })
-      .then((data) => setProduct(data))
-      .catch((err) => setError(err.message))
+      .then((data) => { if (isCurrent) setProduct(data); })
+      .catch((err) => { if (isCurrent) setError(err.message); })
       .finally(() => {
-      if (isCurrent) {
-        setLoading(false);
-      }
-    });
-
-       return () => {
-    isCurrent = false; // Marks this fetch as outdated when id changes
-  };
-
+        if (isCurrent) setLoading(false);
+      });
+    return () => { isCurrent = false; };
   }, [id]);
 
   if (loading) return <div className="mt-40 text-center">Loading...</div>;

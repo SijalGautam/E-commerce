@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthContext.jsx";
+import { getImageUrl } from "./imageUrl.js";
 
 function ProductHero({ product }) {
   const navigate = useNavigate();
@@ -57,7 +58,7 @@ function ProductHero({ product }) {
 
           {images.length > 0 && (
             <img
-              src={images[currentImage].image_url}
+              src={getImageUrl(images[currentImage].image_url)}
               alt={product.name}
               className="w-full h-full object-cover"
             />

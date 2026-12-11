@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthContext.jsx";
+import { getImageUrl } from "./imageUrl.js";
 
 const API = "http://localhost:5000/api/cart";
 const money = (value) => `Rs. ${Number(value).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
@@ -65,7 +66,7 @@ export default function Cart() {
           const price = Number(item.price) * (1 - Number(item.discount_percent || 0) / 100);
           return <article key={item.cart_item_id} className="flex items-center gap-4 border-b p-5 last:border-0">
             <input aria-label={`Select ${item.name}`} type="checkbox" className="h-5 w-5 accent-[#7650ff]" checked={!!selected[item.cart_item_id]} onChange={(e) => setSelected({ ...selected, [item.cart_item_id]: e.target.checked })} />
-            <Link to={`/product/${item.product_id}`} className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-gray-100">{item.image_url && <img src={item.image_url} alt={item.name} className="h-full w-full object-cover" />}</Link>
+            <Link to={`/product/${item.product_id}`} className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-gray-100">{item.image_url && <img src={getImageUrl(item.image_url)} alt={item.name} className="h-full w-full object-cover" />}</Link>
             <div className="min-w-0 flex-1"><Link to={`/product/${item.product_id}`} className="font-semibold hover:text-[#7650ff]">{item.name}</Link><div className="mt-2 font-bold text-[#7650ff]">{money(price)}</div></div>
             <div className="flex items-center gap-3"><button aria-label="Decrease quantity" disabled={item.quantity <= 1} onClick={() => updateQuantity(item, item.quantity - 1)} className="h-9 w-9 rounded border disabled:opacity-40">−</button><span>{item.quantity}</span><button aria-label="Increase quantity" disabled={item.quantity >= item.stock_quantity} onClick={() => updateQuantity(item, item.quantity + 1)} className="h-9 w-9 rounded border disabled:opacity-40">+</button></div>
             <button onClick={() => remove(item)} className="ml-2 text-sm text-red-600 underline">Remove</button>
