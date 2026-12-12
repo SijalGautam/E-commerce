@@ -1,6 +1,7 @@
 const express = require("express");
 const pool = require("../db");
 const { authenticate, authorize } = require("../middleware/auth");
+const jwt = require("jsonwebtoken");
 
 const router = express.Router();
 
@@ -235,6 +236,14 @@ router.get("/:id/reviews", async (req, res) => {
       newest: "r.created_at DESC",
     };
     const orderBy = sorts[req.query.sort] || sorts.highest;
+    let customerId = null;
+    const token = (req.headers.authorization || "").split(" ")[1];
+    if (token) {
+      try {
+        const payload = jwt.verify(token, process.env.JWT_SECRET);
+        if (payload.role === "customer") customerId = payload.id;
+      } catch { /* reviews remain public when the session is missing or expired */ }
+    }
 
     const countResult = await pool.query(
       `SELECT COUNT(*)::int AS total
@@ -255,7 +264,8 @@ router.get("/:id/reviews", async (req, res) => {
         rr.reply_text,
         s.store_name AS reply_by,
         COUNT(DISTINCT rl.customer_id)::int AS likes,
-        COUNT(DISTINCT rd.customer_id)::int AS dislikes
+        COUNT(DISTINCT rd.customer_id)::int AS dislikes,
+        COALESCE(BOOL_OR(rl.customer_id = $5), FALSE) AS liked_by_me
       FROM reviews r
       JOIN customers c             ON c.customer_id = r.customer_id
       LEFT JOIN review_replies rr  ON rr.review_id  = r.review_id
@@ -267,7 +277,7 @@ router.get("/:id/reviews", async (req, res) => {
       ORDER BY ${orderBy}, r.review_id DESC
       LIMIT $3 OFFSET $4
       `,
-      [id, minRating, LIMIT, (page - 1) * LIMIT]
+      [id, minRating, LIMIT, (page - 1) * LIMIT, customerId]
     );
 
     res.json({
@@ -279,6 +289,71 @@ router.get("/:id/reviews", async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Failed to fetch reviews" });
+  }
+});
+
+// Create a customer review, toggle its like, and let the product's seller reply.
+router.post("/:id/reviews", authenticate, authorize("customer"), async (req, res) => {
+  const productId = Number(req.params.id);
+  const rating = Number(req.body.rating);
+  const reviewText = (req.body.review_text || "").trim();
+  if (!Number.isInteger(productId) || !Number.isInteger(rating) || rating < 1 || rating > 5 || !reviewText) {
+    return res.status(400).json({ message: "A comment and a rating from 1 to 5 are required" });
+  }
+  try {
+    const result = await pool.query(
+      `INSERT INTO reviews (product_id, customer_id, rating, review_text)
+       VALUES ($1, $2, $3, $4) RETURNING review_id`,
+      [productId, req.user.id, rating, reviewText]
+    );
+    res.status(201).json({ review_id: result.rows[0].review_id });
+  } catch (error) {
+    if (error.code === "23505") return res.status(409).json({ message: "You have already reviewed this product" });
+    if (error.code === "23503") return res.status(404).json({ message: "Product not found" });
+    console.error(error);
+    res.status(500).json({ message: "Failed to post review" });
+  }
+});
+
+router.post("/reviews/:reviewId/like", authenticate, authorize("customer"), async (req, res) => {
+  const reviewId = Number(req.params.reviewId);
+  if (!Number.isInteger(reviewId)) return res.status(400).json({ message: "Invalid review id" });
+  try {
+    const found = await pool.query("SELECT 1 FROM reviews WHERE review_id = $1", [reviewId]);
+    if (!found.rowCount) return res.status(404).json({ message: "Review not found" });
+    const removed = await pool.query(
+      "DELETE FROM review_likes WHERE review_id = $1 AND customer_id = $2 RETURNING review_id",
+      [reviewId, req.user.id]
+    );
+    const liked = removed.rowCount === 0;
+    if (liked) await pool.query("INSERT INTO review_likes (review_id, customer_id) VALUES ($1, $2)", [reviewId, req.user.id]);
+    const count = await pool.query("SELECT COUNT(*)::int AS likes FROM review_likes WHERE review_id = $1", [reviewId]);
+    res.json({ liked, likes: count.rows[0].likes });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Failed to update like" });
+  }
+});
+
+router.post("/reviews/:reviewId/reply", authenticate, authorize("seller"), async (req, res) => {
+  const reviewId = Number(req.params.reviewId);
+  const replyText = (req.body.reply_text || "").trim();
+  if (!Number.isInteger(reviewId) || !replyText) return res.status(400).json({ message: "A reply is required" });
+  try {
+    const result = await pool.query(
+      `INSERT INTO review_replies (review_id, seller_id, reply_text)
+       SELECT r.review_id, p.seller_id, $3
+       FROM reviews r JOIN products p ON p.product_id = r.product_id
+       WHERE r.review_id = $1 AND p.seller_id = $2
+       ON CONFLICT (review_id) DO UPDATE SET reply_text = EXCLUDED.reply_text, updated_at = CURRENT_TIMESTAMP
+       RETURNING reply_text`,
+      [reviewId, req.user.id, replyText]
+    );
+    if (!result.rowCount) return res.status(404).json({ message: "Review not found for your store" });
+    res.json({ reply_text: result.rows[0].reply_text });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Failed to post reply" });
   }
 });
 

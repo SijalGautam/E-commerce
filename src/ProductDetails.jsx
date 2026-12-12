@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "./AuthContext";
 
 const API = "http://localhost:5000/product";
 const BULLET_LIMIT = 5; // bullets shown before "View More"
 const SPEC_LIMIT = 8;   // spec rows shown before "View More"
 
 function ProductDetails({ product }) {
+  const { user, authFetch } = useAuth();
   const [activeTab, setActiveTab] = useState("about");
 
   const [showAllBullets, setShowAllBullets] = useState(false);
@@ -17,6 +19,12 @@ function ProductDetails({ product }) {
   const [sort, setSort] = useState("highest");
   const [minRating, setMinRating] = useState(0);
   const [loadingReviews, setLoadingReviews] = useState(false);
+  const [comment, setComment] = useState("");
+  const [rating, setRating] = useState(5);
+  const [replyOpen, setReplyOpen] = useState(null);
+  const [replyText, setReplyText] = useState("");
+  const [reviewMessage, setReviewMessage] = useState("");
+  const [reviewsVersion, setReviewsVersion] = useState(0);
 
   // reset everything when the user moves to another product
   useEffect(() => {
@@ -53,7 +61,8 @@ function ProductDetails({ product }) {
 
     fetch(
       `${API}/${product.product_id}/reviews` +
-        `?sort=${sort}&min_rating=${minRating}&page=${reviewPage}`
+        `?sort=${sort}&min_rating=${minRating}&page=${reviewPage}`,
+      { headers: localStorage.getItem("token") ? { Authorization: `Bearer ${localStorage.getItem("token")}` } : {} }
     )
       .then((res) => res.json())
       .then((data) => {
@@ -67,7 +76,46 @@ function ProductDetails({ product }) {
     return () => {
       cancelled = true;
     };
-  }, [activeTab, product.product_id, sort, minRating, reviewPage]);
+  }, [activeTab, product.product_id, sort, minRating, reviewPage, reviewsVersion]);
+
+  const reloadReviews = () => setReviewsVersion((version) => version + 1);
+
+  async function submitComment(event) {
+    event.preventDefault();
+    setReviewMessage("");
+    try {
+      const response = await authFetch(`${API}/${product.product_id}/reviews`, {
+        method: "POST", body: JSON.stringify({ rating, review_text: comment }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Could not post comment");
+      setComment("");
+      setReviewMessage("Comment posted.");
+      setReviewPage(1);
+      if (reviewPage === 1) reloadReviews();
+      else setReviewPage(1);
+    } catch (error) { setReviewMessage(error.message); }
+  }
+
+  async function toggleLike(reviewId) {
+    try {
+      const response = await authFetch(`${API}/reviews/${reviewId}/like`, { method: "POST", body: JSON.stringify({}) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Could not update like");
+      setReviews((items) => items.map((item) => item.review_id === reviewId ? { ...item, liked_by_me: data.liked, likes: data.likes } : item));
+    } catch (error) { setReviewMessage(error.message); }
+  }
+
+  async function submitReply(event, reviewId) {
+    event.preventDefault();
+    try {
+      const response = await authFetch(`${API}/reviews/${reviewId}/reply`, { method: "POST", body: JSON.stringify({ reply_text: replyText }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Could not post reply");
+      setReviews((items) => items.map((item) => item.review_id === reviewId ? { ...item, reply_text: data.reply_text, reply_by: user.store_name || user.name } : item));
+      setReplyOpen(null); setReplyText("");
+    } catch (error) { setReviewMessage(error.message); }
+  }
 
   // ---------- About: one bullet per line of product.description ----------
   const bullets = (product.description || "")
@@ -232,6 +280,20 @@ function ProductDetails({ product }) {
       {activeTab === "review" && (
         <div className="mt-8">
 
+          {user?.role === "customer" && (
+            <form onSubmit={submitComment} className="mb-6 rounded-2xl border p-5">
+              <label className="mb-2 block font-semibold" htmlFor="review-comment">Write a comment</label>
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <select aria-label="Rating" value={rating} onChange={(event) => setRating(Number(event.target.value))} className="rounded-lg border px-3 py-2">
+                  {[5, 4, 3, 2, 1].map((value) => <option key={value} value={value}>{value} star{value === 1 ? "" : "s"}</option>)}
+                </select>
+                <input id="review-comment" value={comment} onChange={(event) => setComment(event.target.value)} required maxLength={2000} placeholder="Share your thoughts..." className="min-w-0 flex-1 rounded-lg border px-4 py-2" />
+                <button type="submit" className="rounded-lg bg-[#7650ff] px-5 py-2 font-medium text-white">Send</button>
+              </div>
+            </form>
+          )}
+          {reviewMessage && <p role="status" className="mb-4 text-sm text-[#7650ff]">{reviewMessage}</p>}
+
           {/* Sort / Filter */}
           <div className="flex justify-end gap-3 mb-6">
 
@@ -292,9 +354,21 @@ function ProductDetails({ product }) {
                 <div className="text-gray-600 mt-3">{review.review_text}</div>
 
                 <div className="flex gap-4 text-sm text-gray-500 mt-3">
-                  <span>👍 {review.likes}</span>
+                  {user?.role === "customer" ? (
+                    <button type="button" onClick={() => toggleLike(review.review_id)} aria-pressed={review.liked_by_me} className={`cursor-pointer ${review.liked_by_me ? "text-[#7650ff]" : ""}`}>👍 {review.likes}</button>
+                  ) : <span>👍 {review.likes}</span>}
                   <span>👎 {review.dislikes}</span>
                 </div>
+
+                {user?.role === "seller" && (
+                  <div className="mt-3">
+                    <button type="button" onClick={() => { setReplyOpen(replyOpen === review.review_id ? null : review.review_id); setReplyText(review.reply_text || ""); }} className="text-sm font-medium text-[#7650ff]">{review.reply_text ? "Edit reply" : "Reply"}</button>
+                    {replyOpen === review.review_id && <form onSubmit={(event) => submitReply(event, review.review_id)} className="mt-2 flex gap-2">
+                      <input value={replyText} onChange={(event) => setReplyText(event.target.value)} required maxLength={2000} placeholder="Write a reply..." className="min-w-0 flex-1 rounded-lg border px-3 py-2" />
+                      <button className="rounded-lg bg-[#7650ff] px-4 py-2 text-white">Send</button>
+                    </form>}
+                  </div>
+                )}
 
                 {/* seller reply */}
                 {review.reply_text && (
