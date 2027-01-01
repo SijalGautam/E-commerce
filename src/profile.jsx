@@ -11,11 +11,16 @@ const ROLE_LINKS = {
     { key: "to_ship", label: "To Ship", to: "/orders?status=to_ship" },
     { key: "to_receive", label: "To Receive", to: "/orders?status=to_receive" },
     { key: "to_review", label: "To Review", to: "/orders?status=to_review" },
+    { key: "paid", label: "Paid", to: "/orders?status=paid" },
     { key: "returns", label: "Return & Cancellations", to: "/orders?status=returns" },
   ],
   seller: [
-    { key: "to_respond", label: "To Respond", to: "/seller/reviews" },
+    { key: "to_respond", label: "To Respond", to: "/orders?status=to_respond" },
     { key: "to_deliver", label: "To Deliver", to: "/orders?status=to_deliver" },
+    { key: "delivering", label: "Delivering", to: "/orders?status=delivering" },
+    { key: "delivered", label: "Delivered", to: "/orders?status=delivered" },
+    { key: "yet_to_pay", label: "Yet to Pay", to: "/orders?status=yet_to_pay" },
+    { key: "paid", label: "Paid", to: "/orders?status=paid" },
     { key: "returns", label: "Return & Cancellations", to: "/orders?status=returns" },
   ],
 };

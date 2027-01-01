@@ -25,6 +25,7 @@ function ProductDetails({ product }) {
   const [replyText, setReplyText] = useState("");
   const [reviewMessage, setReviewMessage] = useState("");
   const [reviewsVersion, setReviewsVersion] = useState(0);
+  const [canInteract, setCanInteract] = useState(false);
 
   // reset everything when the user moves to another product
   useEffect(() => {
@@ -69,6 +70,7 @@ function ProductDetails({ product }) {
         if (cancelled) return;
         setReviews(data.reviews);
         setTotalPages(data.totalPages);
+        setCanInteract(data.canInteract);
       })
       .catch(console.error)
       .finally(() => !cancelled && setLoadingReviews(false));
@@ -102,7 +104,16 @@ function ProductDetails({ product }) {
       const response = await authFetch(`${API}/reviews/${reviewId}/like`, { method: "POST", body: JSON.stringify({}) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Could not update like");
-      setReviews((items) => items.map((item) => item.review_id === reviewId ? { ...item, liked_by_me: data.liked, likes: data.likes } : item));
+      setReviews((items) => items.map((item) => item.review_id === reviewId ? { ...item, liked_by_me: data.liked, disliked_by_me: false, likes: data.likes, dislikes: data.dislikes } : item));
+    } catch (error) { setReviewMessage(error.message); }
+  }
+
+  async function toggleDislike(reviewId) {
+    try {
+      const response = await authFetch(`${API}/reviews/${reviewId}/dislike`, { method: "POST", body: JSON.stringify({}) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Could not update dislike");
+      setReviews((items) => items.map((item) => item.review_id === reviewId ? { ...item, disliked_by_me: data.disliked, liked_by_me: false, dislikes: data.dislikes, likes: data.likes } : item));
     } catch (error) { setReviewMessage(error.message); }
   }
 
@@ -280,7 +291,7 @@ function ProductDetails({ product }) {
       {activeTab === "review" && (
         <div className="mt-8">
 
-          {user?.role === "customer" && (
+          {user?.role === "customer" && canInteract && (
             <form onSubmit={submitComment} className="mb-6 rounded-2xl border p-5">
               <label className="mb-2 block font-semibold" htmlFor="review-comment">Write a comment</label>
               <div className="flex flex-col gap-3 sm:flex-row">
@@ -292,6 +303,7 @@ function ProductDetails({ product }) {
               </div>
             </form>
           )}
+          {user?.role === "customer" && !canInteract && <p className="mb-6 rounded-xl bg-gray-50 p-4 text-sm text-gray-600">Purchase and pay for this product to write or react to reviews.</p>}
           {reviewMessage && <p role="status" className="mb-4 text-sm text-[#7650ff]">{reviewMessage}</p>}
 
           {/* Sort / Filter */}
@@ -354,10 +366,12 @@ function ProductDetails({ product }) {
                 <div className="text-gray-600 mt-3">{review.review_text}</div>
 
                 <div className="flex gap-4 text-sm text-gray-500 mt-3">
-                  {user?.role === "customer" ? (
+                  {user?.role === "customer" && canInteract ? (
                     <button type="button" onClick={() => toggleLike(review.review_id)} aria-pressed={review.liked_by_me} className={`cursor-pointer ${review.liked_by_me ? "text-[#7650ff]" : ""}`}>👍 {review.likes}</button>
                   ) : <span>👍 {review.likes}</span>}
-                  <span>👎 {review.dislikes}</span>
+                  {user?.role === "customer" && canInteract ? (
+                    <button type="button" onClick={() => toggleDislike(review.review_id)} aria-pressed={review.disliked_by_me} className={`cursor-pointer ${review.disliked_by_me ? "text-[#7650ff]" : ""}`}>👎 {review.dislikes}</button>
+                  ) : <span>👎 {review.dislikes}</span>}
                 </div>
 
                 {user?.role === "seller" && (

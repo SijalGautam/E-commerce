@@ -139,14 +139,12 @@ router.get("/counts", async (req, res) => {
       const main = await pool.query(
         `
         SELECT
-          COUNT(*) FILTER (WHERE p.payment_status = 'pending'
-                             AND p.payment_method <> 'cod'
-                             AND o.status NOT IN ('cancelled', 'returned'))::int AS to_pay,
-          COUNT(*) FILTER (WHERE o.status = 'pending')::int                      AS to_ship,
-          COUNT(*) FILTER (WHERE o.status = 'shipped')::int                      AS to_receive,
-          COUNT(*) FILTER (WHERE o.status IN ('cancelled', 'returned'))::int     AS returns
+          COUNT(*) FILTER (WHERE o.status IN ('pending', 'confirmed', 'shipping'))::int AS to_ship,
+          COUNT(*) FILTER (WHERE o.status = 'shipped')::int AS to_receive,
+          COUNT(*) FILTER (WHERE o.status = 'received')::int AS to_pay,
+          COUNT(*) FILTER (WHERE o.status = 'paid')::int AS paid,
+          COUNT(*) FILTER (WHERE o.status = 'cancelled')::int AS returns
         FROM orders o
-        LEFT JOIN payments p ON p.order_id = o.order_id
         WHERE o.customer_id = $1
         `,
         [id]
@@ -158,8 +156,10 @@ router.get("/counts", async (req, res) => {
         SELECT COUNT(DISTINCT oi.product_id)::int AS to_review
         FROM order_items oi
         JOIN orders o ON o.order_id = oi.order_id
+        JOIN payments pay ON pay.order_id = o.order_id
         WHERE o.customer_id = $1
-          AND o.status = 'delivered'
+          AND o.status = 'paid'
+          AND pay.payment_status = 'paid'
           AND NOT EXISTS (
             SELECT 1 FROM reviews r
             WHERE r.product_id = oi.product_id AND r.customer_id = $1
@@ -172,40 +172,21 @@ router.get("/counts", async (req, res) => {
     }
 
     // seller
-    const [respond, deliver, returns] = await Promise.all([
-      pool.query(
-        `
-        SELECT COUNT(*)::int AS to_respond
-        FROM reviews r
-        JOIN products p ON p.product_id = r.product_id
-        LEFT JOIN review_replies rr ON rr.review_id = r.review_id
-        WHERE p.seller_id = $1 AND rr.reply_id IS NULL
-        `,
-        [id]
-      ),
-      pool.query(
-        `
-        SELECT COUNT(DISTINCT o.order_id)::int AS to_deliver
-        FROM orders o
-        JOIN order_items oi ON oi.order_id = o.order_id
-        JOIN products p ON p.product_id = oi.product_id
-        WHERE p.seller_id = $1 AND o.status = 'pending'
-        `,
-        [id]
-      ),
-      pool.query(
-        `
-        SELECT COUNT(DISTINCT o.order_id)::int AS returns
-        FROM orders o
-        JOIN order_items oi ON oi.order_id = o.order_id
-        JOIN products p ON p.product_id = oi.product_id
-        WHERE p.seller_id = $1 AND o.status IN ('cancelled', 'returned')
-        `,
-        [id]
-      ),
-    ]);
+    const sellerCounts = await pool.query(
+      `SELECT
+        COUNT(*) FILTER (WHERE o.status='pending')::int AS to_respond,
+        COUNT(*) FILTER (WHERE o.status='confirmed')::int AS to_deliver,
+        COUNT(*) FILTER (WHERE o.status='shipping')::int AS delivering,
+        COUNT(*) FILTER (WHERE o.status='shipped')::int AS delivered,
+        COUNT(*) FILTER (WHERE o.status='received')::int AS yet_to_pay,
+        COUNT(*) FILTER (WHERE o.status='paid')::int AS paid,
+        COUNT(*) FILTER (WHERE o.status='cancelled')::int AS returns
+       FROM orders o
+       WHERE EXISTS (SELECT 1 FROM order_items oi JOIN products p ON p.product_id=oi.product_id WHERE oi.order_id=o.order_id AND p.seller_id=$1)`,
+      [id]
+    );
 
-    res.json({ ...respond.rows[0], ...deliver.rows[0], ...returns.rows[0] });
+    res.json({ ...sellerCounts.rows[0] });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Failed to fetch counts" });

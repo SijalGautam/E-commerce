@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "./AuthContext.jsx";
 import { getImageUrl } from "./imageUrl.js";
 
@@ -9,22 +9,29 @@ const money = (value) => `Rs. ${Number(value).toLocaleString("en-IN", { maximumF
 export default function Cart() {
   const { user, loading, authFetch } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const buyNowProduct = searchParams.get("buyNow");
   const [items, setItems] = useState([]);
   const [selected, setSelected] = useState({});
   const [error, setError] = useState("");
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [shipping, setShipping] = useState({ full_name: user?.name || "", phone: user?.phone || "", province: "", city: "", address: "" });
 
   const refresh = useCallback(async () => {
     const response = await authFetch(API);
     const data = await response.json();
     if (!response.ok) throw new Error(data.message || "Could not load cart");
     setItems(data);
-    setSelected((old) => Object.fromEntries(data.map((item) => [item.cart_item_id, old[item.cart_item_id] ?? true])));
-  }, [authFetch]);
+    setSelected((old) => Object.fromEntries(data.map((item) => [item.cart_item_id, buyNowProduct ? String(item.product_id) === buyNowProduct : old[item.cart_item_id] ?? true])));
+    if (buyNowProduct && data.some((item) => String(item.product_id) === buyNowProduct)) setCheckoutOpen(true);
+  }, [authFetch, buyNowProduct]);
 
   useEffect(() => {
     if (loading) return;
     if (!user || user.role !== "customer") { navigate("/login", { replace: true }); return; }
-    refresh().catch((err) => setError(err.message));
+    const timer = window.setTimeout(() => refresh().catch((err) => setError(err.message)), 0);
+    return () => window.clearTimeout(timer);
   }, [user, loading, navigate, refresh]);
 
   const groups = useMemo(() => items.reduce((all, item) => {
@@ -47,6 +54,19 @@ export default function Cart() {
       if (!response.ok) throw new Error("Could not remove item");
       await refresh(); setError("");
     } catch (err) { setError(err.message); }
+  };
+
+  const submitCheckout = async (event) => {
+    event.preventDefault(); setCheckoutBusy(true); setError("");
+    try {
+      const itemIds = items.filter((item) => selected[item.cart_item_id]).map((item) => item.cart_item_id);
+      const response = await authFetch("http://localhost:5000/api/orders/checkout", { method: "POST", body: JSON.stringify({ item_ids: itemIds, shipping }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Checkout failed");
+      setCheckoutOpen(false);
+      navigate("/orders?status=to_ship");
+    } catch (err) { setError(err.message); }
+    finally { setCheckoutBusy(false); }
   };
 
   if (loading || !user) return <div className="mt-40 text-center">Loading cart…</div>;
@@ -77,8 +97,9 @@ export default function Cart() {
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-4">
         <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" className="h-5 w-5 accent-[#7650ff]" checked={allSelected} disabled={!items.length} onChange={(e) => setSelected(Object.fromEntries(items.map((item) => [item.cart_item_id, e.target.checked])))} />Select all</label>
         <div className="ml-auto text-right"><div className="text-sm text-gray-500">Subtotal</div><div className="text-xl font-bold">{money(subtotal)}</div></div>
-        <button disabled={!items.some((item) => selected[item.cart_item_id])} onClick={() => setError("Checkout is not available yet.")} className="rounded-xl bg-[#7650ff] px-8 py-3 font-semibold text-white disabled:opacity-40">Checkout</button>
+        <button disabled={!items.some((item) => selected[item.cart_item_id])} onClick={() => setCheckoutOpen(true)} className="rounded-xl bg-[#7650ff] px-8 py-3 font-semibold text-white disabled:opacity-40">Checkout</button>
       </div>
     </div>
+    {checkoutOpen && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><form onSubmit={submitCheckout} className="max-h-[90vh] w-full max-w-xl space-y-4 overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"><div className="flex justify-between"><h2 className="text-2xl font-bold">Shipping details</h2><button type="button" aria-label="Close" onClick={() => setCheckoutOpen(false)} className="text-2xl">×</button></div><p className="text-sm text-gray-500">Your selected items will be split into seller orders. Payment is cash on delivery; payment is recorded after receipt and seller confirmation.</p><label className="block text-sm font-medium">Full name<input required value={shipping.full_name} onChange={(e) => setShipping({ ...shipping, full_name: e.target.value })} className="mt-1 w-full rounded-lg border p-3" /></label><label className="block text-sm font-medium">Phone<input required value={shipping.phone} onChange={(e) => setShipping({ ...shipping, phone: e.target.value })} className="mt-1 w-full rounded-lg border p-3" /></label><div className="grid grid-cols-2 gap-3"><label className="text-sm font-medium">Province<input value={shipping.province} onChange={(e) => setShipping({ ...shipping, province: e.target.value })} className="mt-1 w-full rounded-lg border p-3" /></label><label className="text-sm font-medium">City<input value={shipping.city} onChange={(e) => setShipping({ ...shipping, city: e.target.value })} className="mt-1 w-full rounded-lg border p-3" /></label></div><label className="block text-sm font-medium">Street address<textarea required rows="3" value={shipping.address} onChange={(e) => setShipping({ ...shipping, address: e.target.value })} className="mt-1 w-full rounded-lg border p-3" /></label>{error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}<button disabled={checkoutBusy} className="w-full rounded-xl bg-[#7650ff] px-5 py-3 font-semibold text-white disabled:opacity-50">{checkoutBusy ? "Placing order…" : "Place order · Cash on delivery"}</button></form></div>}
   </main>;
 }

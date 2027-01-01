@@ -115,6 +115,17 @@ CREATE TABLE payments (
     paid_at TIMESTAMP
 );
 
+CREATE TABLE order_status_history (
+    history_id SERIAL PRIMARY KEY,
+    order_id INTEGER NOT NULL REFERENCES orders(order_id) ON DELETE CASCADE,
+    previous_status VARCHAR(30),
+    new_status VARCHAR(30) NOT NULL,
+    changed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    actor_role VARCHAR(20) NOT NULL,
+    actor_id INTEGER,
+    actor_name VARCHAR(150) NOT NULL
+);
+
 CREATE TABLE reviews (
     review_id SERIAL PRIMARY KEY,
     product_id INTEGER NOT NULL REFERENCES products(product_id) ON DELETE CASCADE,
@@ -369,4 +380,3 @@ INSERT INTO product_specs (product_id, spec_group, spec_name, spec_value, displa
 
 ALTER TABLE customers ADD COLUMN IF NOT EXISTS profile_image TEXT;
 ALTER TABLE sellers   ADD COLUMN IF NOT EXISTS profile_image TEXT;
- 

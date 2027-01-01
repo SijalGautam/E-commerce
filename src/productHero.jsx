@@ -48,6 +48,18 @@ function ProductHero({ product }) {
     } catch (error) { setCartMessage(error.message); }
   };
 
+  const buyNow = async () => {
+    if (user?.role !== "customer") { navigate("/login"); return; }
+    try {
+      const response = await authFetch("http://localhost:5000/api/cart/items", {
+        method: "POST", body: JSON.stringify({ product_id: product.product_id, quantity }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Could not add this product");
+      navigate(`/cart?buyNow=${product.product_id}`);
+    } catch (error) { setCartMessage(error.message); }
+  };
+
   return (
     <div className="flex mt-40">
 
@@ -188,6 +200,7 @@ function ProductHero({ product }) {
           </button>
 
           <button
+            onClick={buyNow}
             disabled={stock === 0}
             className="flex-1 h-14 rounded-xl bg-[#7650ff] text-white font-bold hover:scale-[1.02] transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >

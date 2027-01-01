@@ -5,6 +5,21 @@ const jwt = require("jsonwebtoken");
 
 const router = express.Router();
 
+async function hasPaidPurchase(customerId, productId) {
+  const result = await pool.query(
+    `SELECT 1
+     FROM order_items oi
+     JOIN orders o ON o.order_id = oi.order_id
+     JOIN payments pay ON pay.order_id = o.order_id
+     WHERE o.customer_id = $1 AND oi.product_id = $2
+       AND pay.payment_status = 'paid'
+       AND o.status NOT IN ('cancelled', 'returned')
+     LIMIT 1`,
+    [customerId, productId]
+  );
+  return result.rowCount > 0;
+}
+
 // GET products
 router.get("/", async (req, res) => {
   try {
@@ -244,6 +259,7 @@ router.get("/:id/reviews", async (req, res) => {
         if (payload.role === "customer") customerId = payload.id;
       } catch { /* reviews remain public when the session is missing or expired */ }
     }
+    const canInteract = customerId ? await hasPaidPurchase(customerId, id) : false;
 
     const countResult = await pool.query(
       `SELECT COUNT(*)::int AS total
@@ -265,7 +281,8 @@ router.get("/:id/reviews", async (req, res) => {
         s.store_name AS reply_by,
         COUNT(DISTINCT rl.customer_id)::int AS likes,
         COUNT(DISTINCT rd.customer_id)::int AS dislikes,
-        COALESCE(BOOL_OR(rl.customer_id = $5), FALSE) AS liked_by_me
+        COALESCE(BOOL_OR(rl.customer_id = $5), FALSE) AS liked_by_me,
+        COALESCE(BOOL_OR(rd.customer_id = $5), FALSE) AS disliked_by_me
       FROM reviews r
       JOIN customers c             ON c.customer_id = r.customer_id
       LEFT JOIN review_replies rr  ON rr.review_id  = r.review_id
@@ -282,6 +299,7 @@ router.get("/:id/reviews", async (req, res) => {
 
     res.json({
       reviews: result.rows,
+      canInteract,
       total,
       page,
       totalPages: Math.max(1, Math.ceil(total / LIMIT)),
@@ -301,6 +319,9 @@ router.post("/:id/reviews", authenticate, authorize("customer"), async (req, res
     return res.status(400).json({ message: "A comment and a rating from 1 to 5 are required" });
   }
   try {
+    if (!(await hasPaidPurchase(req.user.id, productId))) {
+      return res.status(403).json({ message: "Only customers who have paid for this product can review it" });
+    }
     const result = await pool.query(
       `INSERT INTO reviews (product_id, customer_id, rating, review_text)
        VALUES ($1, $2, $3, $4) RETURNING review_id`,
@@ -319,19 +340,53 @@ router.post("/reviews/:reviewId/like", authenticate, authorize("customer"), asyn
   const reviewId = Number(req.params.reviewId);
   if (!Number.isInteger(reviewId)) return res.status(400).json({ message: "Invalid review id" });
   try {
-    const found = await pool.query("SELECT 1 FROM reviews WHERE review_id = $1", [reviewId]);
+    const found = await pool.query("SELECT product_id FROM reviews WHERE review_id = $1", [reviewId]);
     if (!found.rowCount) return res.status(404).json({ message: "Review not found" });
+    if (!(await hasPaidPurchase(req.user.id, found.rows[0].product_id))) {
+      return res.status(403).json({ message: "Only customers who have paid for this product can like or dislike reviews" });
+    }
     const removed = await pool.query(
       "DELETE FROM review_likes WHERE review_id = $1 AND customer_id = $2 RETURNING review_id",
       [reviewId, req.user.id]
     );
     const liked = removed.rowCount === 0;
-    if (liked) await pool.query("INSERT INTO review_likes (review_id, customer_id) VALUES ($1, $2)", [reviewId, req.user.id]);
+    if (liked) {
+      await pool.query("DELETE FROM review_dislikes WHERE review_id = $1 AND customer_id = $2", [reviewId, req.user.id]);
+      await pool.query("INSERT INTO review_likes (review_id, customer_id) VALUES ($1, $2)", [reviewId, req.user.id]);
+    }
     const count = await pool.query("SELECT COUNT(*)::int AS likes FROM review_likes WHERE review_id = $1", [reviewId]);
-    res.json({ liked, likes: count.rows[0].likes });
+    const dislikes = await pool.query("SELECT COUNT(*)::int AS dislikes FROM review_dislikes WHERE review_id = $1", [reviewId]);
+    res.json({ liked, likes: count.rows[0].likes, dislikes: dislikes.rows[0].dislikes });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Failed to update like" });
+  }
+});
+
+router.post("/reviews/:reviewId/dislike", authenticate, authorize("customer"), async (req, res) => {
+  const reviewId = Number(req.params.reviewId);
+  if (!Number.isInteger(reviewId)) return res.status(400).json({ message: "Invalid review id" });
+  try {
+    const found = await pool.query("SELECT product_id FROM reviews WHERE review_id = $1", [reviewId]);
+    if (!found.rowCount) return res.status(404).json({ message: "Review not found" });
+    if (!(await hasPaidPurchase(req.user.id, found.rows[0].product_id))) {
+      return res.status(403).json({ message: "Only customers who have paid for this product can like or dislike reviews" });
+    }
+    const removed = await pool.query(
+      "DELETE FROM review_dislikes WHERE review_id = $1 AND customer_id = $2 RETURNING review_id",
+      [reviewId, req.user.id]
+    );
+    const disliked = removed.rowCount === 0;
+    if (disliked) {
+      await pool.query("DELETE FROM review_likes WHERE review_id = $1 AND customer_id = $2", [reviewId, req.user.id]);
+      await pool.query("INSERT INTO review_dislikes (review_id, customer_id) VALUES ($1, $2)", [reviewId, req.user.id]);
+    }
+    const count = await pool.query("SELECT COUNT(*)::int AS dislikes FROM review_dislikes WHERE review_id = $1", [reviewId]);
+    const likes = await pool.query("SELECT COUNT(*)::int AS likes FROM review_likes WHERE review_id = $1", [reviewId]);
+    res.json({ disliked, dislikes: count.rows[0].dislikes, likes: likes.rows[0].likes });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Failed to update dislike" });
   }
 });
 
